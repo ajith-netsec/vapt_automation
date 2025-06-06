@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Extended AWS Architecture with Icons</title>
+</head>
+<body>
+  <pre class="mermaid">
+architecture-beta
+  %% === Grouping by Tiers ===
+  group frontend(logos:aws-cloudfront)[Frontend]
+  group backend(logos:aws-lambda)[Backend]
+  group storage(logos:aws-s3)[Storage]
+  group database(logos:aws-aurora)[Database]
+  group monitoring(logos:datadog)[Monitoring]
+
+  %% === Services ===
+  service user(material-symbols:person)[User] in frontend
+  service cf(logos:aws-cloudfront)[CloudFront] in frontend
+  service alb(logos:aws-elastic-load-balancing)[Application Load Balancer] in frontend
+
+  service lambda(logos:aws-lambda)[Lambda Function] in backend
+  service api(logos:aws-api-gateway)[API Gateway] in backend
+
+  service bucket(logos:aws-s3)[S3 Bucket] in storage
+  service glacier(logos:aws-glacier)[Archive Storage] in storage
+
+  service aurora(logos:aws-aurora)[Aurora DB] in database
+  service dynamo(logos:aws-dynamodb)[DynamoDB] in database
+
+  service cloudwatch(logos:aws-cloudwatch)[CloudWatch] in monitoring
+  service datadog(logos:datadog)[Datadog Agent] in monitoring
+
+  %% === Connections ===
+  user --> cf
+  cf --> alb
+  alb --> api
+  api --> lambda
+  lambda --> bucket
+  bucket --> glacier
+  lambda --> aurora
+  lambda --> dynamo
+  lambda --> cloudwatch
+  lambda --> datadog
+  </pre>
+
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+
+    // ✅ Register Icon Packs
+    mermaid.registerIconPacks([
+      {
+        name: 'logos',
+        loader: () =>
+          fetch('https://unpkg.com/@iconify-json/logos@1/icons.json').then((res) => res.json()),
+      },
+      {
+        name: 'material-symbols',
+        loader: () =>
+          fetch('https://unpkg.com/@iconify-json/material-symbols@1/icons.json').then((res) => res.json()),
+      },
+      {
+        name: 'datadog',
+        loader: () =>
+          fetch('https://unpkg.com/@iconify-json/logos@1/icons.json').then((res) => res.json()),
+      },
+    ]);
+
+    // ✅ Enable beta features
+    mermaid.initialize({
+      startOnLoad: true,
+      experimental: {
+        architecture: true
+      }
+    });
+  </script>
+</body>
+</html>

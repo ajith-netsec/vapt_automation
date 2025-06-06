@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ company }} - Vulnerability Assessment Report</title>
+    <style>
+        body {
+            font-family: Cambria, Georgia, serif;
+            font-size: 12pt;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 20px 40px;
+            color: #333;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        header p {
+            font-size: 16px;
+            color: #666;
+        }
+
+        h2, h3 {
+            color: #2c3e50;
+            border-left: 5px solid #007bff;
+            padding-left: 10px;
+        }
+
+        img {
+            display: block;
+            margin: 20px auto 40px auto;
+            max-width: 100%;
+            max-height: 600px;
+            height: auto;
+            width: auto;
+            border: 1px solid #ccc;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 0.95em;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+            vertical-align: top;
+            max-width: 300px;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        tr:nth-child(even) {
+            background-color: #fafafa;
+        }
+
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>{{ company }} - Vulnerability Assessment Report</h1>
+    </header>
+
+    <section style="margin-top: 30px;">
+  <h2 style="font-family: Cambria; font-size: 16pt; color: #2c3e50;">Vulnerability Exposure Overview</h2>
+
+  <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; align-items: flex-start;">
+    
+    <!-- Pie Chart -->
+    <div style="flex: 0 1 400px; max-width: 100%; text-align: center;">
+      {% if risk_breakdown_uri %}
+        <img src="data:image/png;base64,{{ risk_breakdown_uri }}" 
+             alt="Risk Breakdown Pie Chart"
+             style="width: 100%; height: auto;" />
+      {% else %}
+        <p>No risk breakdown data available.</p>
+      {% endif %}
+    </div>
+
+    <!-- Heatmap -->
+    <div style="flex: 1 1 600px; text-align: center;">
+      {% if heatmap_uri %}
+        <img src="data:image/png;base64,{{ heatmap_uri }}" 
+             alt="Vulnerability Heatmap"
+             style="width: 100%; height: auto;" />
+      {% else %}
+        <p>No vulnerability heatmap data available.</p>
+      {% endif %}
+    </div>
+
+  </div>
+</section>
+
+    <section>
+        <h2>Detailed Vulnerability Findings</h2>
+        <table>
+            <thead>
+                <tr>
+                    {% for col in column_names %}
+                        <th>{{ col }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in row_data %}
+                    <tr>
+                        {% for item in row %}
+                            <td>{{ item }}</td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+</body>
+</html>
