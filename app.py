@@ -1,5 +1,4 @@
 from flask import Flask, render_template, request
-import uuid
 import pandas as pd
 import matplotlib
 matplotlib.use('Agg')
@@ -8,38 +7,156 @@ import seaborn as sns
 from io import BytesIO
 import base64
 from matplotlib.colors import LinearSegmentedColormap
-from ollama_client import OllamaClient
 import time
+import re 
 
 app = Flask(__name__)
-ollama = OllamaClient(batch_size=1)  # Reduced batch size for Mistral stability
 
-def classify_vulnerability(row):
-    name = str(row.get('Name', '')).lower()
-    desc = str(row.get('Description', '')).lower()
-    category, root_cause = ollama.classify_vulnerability(name, desc)
-    return pd.Series([category, root_cause])
+VULNERABILITY_MAPPINGS = {
+    "keywords": {
+        'default': {'Attack_Type': 'Information Disclosure', 'Root_Cause': 'Verbose configurations'},
+        'sql': {'Attack_Type': 'Access Control Issues', 'Root_Cause': 'Missing auth checks'},
+        'xss': {'Attack_Type': 'Access Control Issues', 'Root_Cause': 'Missing auth checks'},
+        'rce': {'Attack_Type': 'Access Control Issues', 'Root_Cause': 'Missing auth checks'},
+        'command injection': {'Attack_Type': 'Access Control Issues', 'Root_Cause': 'Input validation failure'},
+        'unauthorized access': {'Attack_Type': 'Access Control Issues', 'Root_Cause': 'Missing auth checks'},
+        'open redirect': {'Attack_Type': 'Access Control Issues', 'Root_Cause': 'Improper input handling'},
+        'directory traversal': {'Attack_Type': 'Access Control Issues', 'Root_Cause': 'Path validation failure'},
+        'weak password': {'Attack_Type': 'Weak Authentication', 'Root_Cause': 'Default creds'},
+        'hardcoded': {'Attack_Type': 'Weak Authentication', 'Root_Cause': 'Credential storage flaw'},
+        'credential': {'Attack_Type': 'Weak Authentication', 'Root_Cause': 'Credential management issue'},
+        'default password': {'Attack_Type': 'Weak Authentication', 'Root_Cause': 'Default creds'},
+        'ssl': {'Attack_Type': 'Insecure Protocols', 'Root_Cause': 'Weak SSL/TLS'},
+        'tls': {'Attack_Type': 'Insecure Protocols', 'Root_Cause': 'Weak SSL/TLS'},
+        'ftp': {'Attack_Type': 'Insecure Protocols', 'Root_Cause': 'Use of FTP/Telnet'},
+        'telnet': {'Attack_Type': 'Insecure Protocols', 'Root_Cause': 'Use of FTP/Telnet'},
+        'unencrypted': {'Attack_Type': 'Insecure Protocols', 'Root_Cause': 'Cleartext communication'},
+        'certificate': {'Attack_Type': 'Man-in-the-Middle', 'Root_Cause': 'Cert issues'},
+        'mitm': {'Attack_Type': 'Man-in-the-Middle', 'Root_Cause': 'Unvalidated certs'},
+        'cve': {'Attack_Type': 'Unpatched Vulnerabilities', 'Root_Cause': 'Missing patches'},
+        'patch': {'Attack_Type': 'Unpatched Vulnerabilities', 'Root_Cause': 'Missing patches'},
+        'outdated': {'Attack_Type': 'Unpatched Vulnerabilities', 'Root_Cause': 'Old software version'},
+        'exposed': {'Attack_Type': 'Exposure of Management Interfaces', 'Root_Cause': 'Publicly exposed services'},
+        'admin panel': {'Attack_Type': 'Exposure of Management Interfaces', 'Root_Cause': 'Admin interface exposed'},
+        'rdp': {'Attack_Type': 'Exposure of Management Interfaces', 'Root_Cause': 'Remote desktop exposed'},
+        'ssh': {'Attack_Type': 'Exposure of Management Interfaces', 'Root_Cause': 'SSH exposed'},
+        'network': {'Attack_Type': 'Network Segmentation Failures', 'Root_Cause': 'Flat network'},
+        'vlan': {'Attack_Type': 'Network Segmentation Failures', 'Root_Cause': 'Improper VLAN setup'},
+        'segmentation': {'Attack_Type': 'Network Segmentation Failures', 'Root_Cause': 'No separation between zones'},
+        'dos': {'Attack_Type': 'Denial of Service', 'Root_Cause': 'Lack of rate limiting'},
+        'denial of service': {'Attack_Type': 'Denial of Service', 'Root_Cause': 'Resource exhaustion'},
+        'stack trace': {'Attack_Type': 'Information Disclosure', 'Root_Cause': 'Error leakage'},
+        'server banner': {'Attack_Type': 'Information Disclosure', 'Root_Cause': 'Verbose configurations'}
+    },
+    "regex": [
+        {
+            "pattern": re.compile(r'\b(version|installed version|prior to|before)\s*(<|less than|v?[\d\.]+)', re.I),
+            "classification": {'Attack_Type': 'Unpatched Vulnerabilities', 'Root_Cause': 'Old software version'}
+        }
+    ]
+}
+
+def get_vulnerability_classification(name, description):
+    text = f"{str(name).lower()} {str(description).lower()}"
+
+    # Keyword-based matching
+    for key, classification in VULNERABILITY_MAPPINGS["keywords"].items():
+        if key in text:
+            return classification
+
+    # Regex-based matching
+    for rule in VULNERABILITY_MAPPINGS["regex"]:
+        if rule["pattern"].search(text):
+            return rule["classification"]
+
+    # Default fallback
+    return VULNERABILITY_MAPPINGS["keywords"]['default']
 
 def generate_attack_type_graph(df):
-    if df.empty or 'Attack_Type' not in df.columns:
-        return None
-
-    attack_counts = df['Attack_Type'].value_counts()
+    counts = df['Attack_Type'].value_counts()
     plt.figure(figsize=(8, 6))
-    bars = plt.bar(range(len(attack_counts)), attack_counts.values, color='#3b82f6', alpha=0.8)
-    plt.xlabel('Attack Type', fontsize=10, weight='bold')
-    plt.ylabel('Number of Findings', fontsize=10, weight='bold')
-    plt.xticks(range(len(attack_counts)), attack_counts.index, rotation=45, ha='right', fontsize=9, weight='bold')
+    bars = plt.bar(counts.index, counts.values, color='#3b82f6')
+    plt.title("Attack Type Distribution")
+    plt.xticks(rotation=45, ha='right')
     for bar in bars:
         height = bar.get_height()
-        plt.text(bar.get_x() + bar.get_width()/2., height, f'{int(height)}', ha='center', va='bottom', fontsize=9, weight='bold')
-    plt.grid(axis='y', linestyle='--', alpha=0.3)
+        plt.text(bar.get_x() + bar.get_width()/2, height, f'{int(height)}', ha='center', va='bottom')
     plt.tight_layout()
-    img = BytesIO()
-    plt.savefig(img, format='png', bbox_inches='tight', dpi=300)
+    buf = BytesIO()
+    plt.savefig(buf, format='png', dpi=300)
     plt.close()
-    img.seek(0)
-    return base64.b64encode(img.read()).decode('utf-8')
+    buf.seek(0)
+    return base64.b64encode(buf.read()).decode('utf-8')
+
+def generate_attack_root_matrix(df):
+    if df.empty or 'Attack_Type' not in df.columns or 'Root_Cause' not in df.columns:
+        return None
+
+    pivot = df.groupby(['Attack_Type', 'Root_Cause']).size().unstack(fill_value=0)
+
+    fig, ax = plt.subplots(figsize=(12, 6))
+    pivot.plot(
+        kind='bar',
+        stacked=True,
+        colormap='Set3',
+        edgecolor='black',
+        alpha=0.9,
+        ax=ax
+    )
+
+    plt.title('Attack Type vs Root Cause', fontsize=14, weight='bold', pad=15)
+    plt.xlabel('Attack Type', fontsize=12)
+    plt.ylabel('No. of Vulnerabilities', fontsize=12)
+    plt.xticks(rotation=30, ha='right', fontsize=10)
+    plt.yticks(fontsize=10)
+    plt.legend(title='Root_Cause', bbox_to_anchor=(1.02, 1), loc='upper left', fontsize=9, title_fontsize=10)
+    plt.tight_layout()
+
+    buf = BytesIO()
+    plt.savefig(buf, format='png', dpi=300)
+    plt.close()
+    buf.seek(0)
+    return base64.b64encode(buf.read()).decode('utf-8')
+
+def generate_risk_breakdown_chart(df):
+    risks = ['Critical', 'High', 'Medium', 'Low']
+    df = df[df['Risk'].isin(risks)]
+    counts = df['Risk'].value_counts().reindex(risks, fill_value=0)
+
+    # Sleek, modern colors
+    colors = {
+        'Critical': '#ef4444',  # Red
+        'High': '#f97316',      # Orange
+        'Medium': '#3b82f6',    # Blue
+        'Low': '#10b981'        # Green
+    }
+
+    fig, ax = plt.subplots(figsize=(6.5, 6.5))
+    explode = [0.08, 0.06, 0.03, 0.01]  # Emphasis on critical/high
+
+    wedges, texts, autotexts = ax.pie(
+        counts,
+        labels=[f"{risk} ({count})" for risk, count in counts.items()],
+        autopct='%1.1f%%',
+        startangle=140,
+        explode=explode,
+        shadow=False,  # 🔹 NO shadow
+        colors=[colors[risk] for risk in counts.index],
+        wedgeprops={'edgecolor': 'white', 'linewidth': 2},
+        textprops={'fontsize': 10}
+    )
+
+    plt.setp(autotexts, size=11, weight='bold', color='black')
+    plt.setp(texts, size=11)
+
+    ax.set_title("Risk Breakdown", fontsize=16, weight='bold', pad=20)
+    plt.tight_layout()
+
+    buf = BytesIO()
+    plt.savefig(buf, format='png', dpi=300)
+    plt.close()
+    buf.seek(0)
+    return base64.b64encode(buf.read()).decode('utf-8')
 
 def generate_vulnerability_heatmap(df):
     valid_risks = ['Critical', 'High', 'Medium', 'Low']
@@ -80,106 +197,50 @@ def generate_vulnerability_heatmap(df):
 
     return df_clean, img_uri
 
-def generate_risk_breakdown_chart(df_vuln):
-    valid_risks = ['Critical', 'High', 'Medium', 'Low']
-    df_vuln = df_vuln[df_vuln['Risk'].isin(valid_risks)]
-    severity_counts = df_vuln['Risk'].value_counts().reindex(valid_risks, fill_value=0)
-    colors = {'Critical': '#dc2626', 'High': '#ea580c', 'Medium': '#2563eb', 'Low': '#16a34a'}
-    plt.figure(figsize=(8, 6))
-    wedges, texts, autotexts = plt.pie(
-        severity_counts,
-        labels=[f"{label}\n({count})" for label, count in severity_counts.items()],
-        autopct='%1.1f%%',
-        startangle=90,
-        colors=[colors[risk] for risk in severity_counts.index],
-        wedgeprops={'linewidth': 2, 'edgecolor': 'white'},
-        textprops={'fontsize': 10, 'weight': 'bold'}
-    )
-    plt.setp(autotexts, size=9, weight='bold')
-    plt.setp(texts, size=10)
-    plt.legend(wedges, [f"{label} ({count})" for label, count in severity_counts.items()], title="Risk Levels", loc="center left", bbox_to_anchor=(1, 0, 0.5, 1), fontsize=9)
-    plt.tight_layout()
-    img_buf = BytesIO()
-    plt.savefig(img_buf, format='png', bbox_inches='tight', dpi=300)
-    plt.close()
-    img_buf.seek(0)
-    return base64.b64encode(img_buf.read()).decode('utf-8')
-
-def process_vulnerabilities(df_vuln):
-    start_time = time.time()
-    print(f"Total vulnerabilities: {len(df_vuln)}")
-    print(f"Unique vulnerabilities: {len(df_vuln[['Name', 'Description']].drop_duplicates())}")
-    classifications = ollama.get_unique_vulnerability_classifications(df_vuln)
-    results = []
-    for _, row in df_vuln.iterrows():
-        key = f"{str(row['Name']).lower()}|{str(row['Description']).lower()}"
-        classification = classifications.get(key, {'Attack_Type': 'Other', 'Root_Cause': 'Unknown'})
-        results.append(classification)
-    df_vuln['Attack_Type'] = [r['Attack_Type'] for r in results]
-    df_vuln['Root_Cause'] = [r['Root_Cause'] for r in results]
-    print(f"Classification completed in {time.time() - start_time:.2f} seconds")
-    return df_vuln
-
-@app.route('/', methods=['GET'])
+@app.route('/')
 def index():
     return render_template('upload.html')
 
 @app.route('/process-files', methods=['POST'])
 def process_files():
     vuln_file = request.files.get('vuln_file')
-    port_file = request.files.get('port_file')
     company = request.form.get('company', '').strip()
     vapt_type = request.form.get('vapt_type', '').strip().lower()
-
     if not vuln_file or not company:
-        return "Missing vulnerability file or company name", 400
+        return "Missing input", 400
 
-    try:
-        df_vuln = pd.read_csv(vuln_file)
-    except Exception as e:
-        return f"Error reading vulnerability CSV: {e}", 400
+    df = pd.read_csv(vuln_file)
+    df.columns = df.columns.str.strip().str.replace(" ", "_")
+    df = df.rename(columns={"Risk_Factor": "Risk"})
 
-    df_vuln.columns = df_vuln.columns.str.strip().str.replace(" ", "_")
-    df_vuln = df_vuln.rename(columns={"Risk_Factor": "Risk"})
-
-    if vapt_type == "internal" and "Name" in df_vuln.columns:
-        ssl_exclusions = {
+    if vapt_type == "internal" and "Name" in df.columns:
+        df = df[~df["Name"].isin([
             "SSL Certificate Cannot Be Trusted",
             "SSL Self-Signed Certificate",
             "SSL Certificate with Wrong Hostname"
-        }
-        df_vuln = df_vuln[~df_vuln["Name"].isin(ssl_exclusions)]
+        ])]
 
-    dedup_columns = ['Risk', 'Host', 'Name', 'Synopsis', 'Description']
-    df_vuln = df_vuln.drop_duplicates(subset=[col for col in dedup_columns if col in df_vuln.columns])
-    df_vuln = process_vulnerabilities(df_vuln)
-    risk_breakdown_uri = generate_risk_breakdown_chart(df_vuln.copy())
-    df_cleaned, heatmap_uri = generate_vulnerability_heatmap(df_vuln)
-    attack_type_uri = generate_attack_type_graph(df_cleaned)
+    df = df.drop_duplicates(subset=['Risk', 'Host', 'Name', 'Synopsis', 'Description'])
+    df[['Attack_Type', 'Root_Cause']] = df.apply(
+        lambda row: pd.Series(get_vulnerability_classification(row['Name'], row['Description'])), axis=1
+    )
 
-    risk_counts = df_cleaned['Risk'].value_counts()
-    critical_count = int(risk_counts.get('Critical', 0))
-    high_count = int(risk_counts.get('High', 0))
-    medium_count = int(risk_counts.get('Medium', 0))
-    low_count = int(risk_counts.get('Low', 0))
-
-    hidden_cols = {"Plugin_ID", "CVE", "CVSS_v2.0_Base_Score"}
-    display_columns = [col for col in df_cleaned.columns if col not in hidden_cols]
-    if 'Risk' in display_columns:
-        display_columns = ['Risk'] + [col for col in display_columns if col != 'Risk']
-    display_data = df_cleaned[display_columns]
+    df_cleaned = df[df['Risk'].isin(['Critical', 'High', 'Medium', 'Low'])].dropna(subset=['Host'])
+     # ✅ Now get cleaned df and heatmap_uri
+    df_cleaned, heatmap_uri = generate_vulnerability_heatmap(df)
 
     return render_template('dashboard.html',
         heatmap_uri=heatmap_uri,
-        risk_breakdown_uri=risk_breakdown_uri,
-        attack_type_uri=attack_type_uri,
-        column_names=display_columns,
-        row_data=display_data.values.tolist(),
+        risk_breakdown_uri=generate_risk_breakdown_chart(df_cleaned),
+        attack_type_uri=generate_attack_type_graph(df_cleaned),
+        attack_root_uri=generate_attack_root_matrix(df_cleaned),
+        column_names=df_cleaned.columns.tolist(),
+        row_data=df_cleaned.values.tolist(),
         company=company,
-        critical_count=critical_count,
-        high_count=high_count,
-        medium_count=medium_count,
-        low_count=low_count
+        critical_count=int(df_cleaned['Risk'].value_counts().get('Critical', 0)),
+        high_count=int(df_cleaned['Risk'].value_counts().get('High', 0)),
+        medium_count=int(df_cleaned['Risk'].value_counts().get('Medium', 0)),
+        low_count=int(df_cleaned['Risk'].value_counts().get('Low', 0))
     )
 
 if __name__ == '__main__':
