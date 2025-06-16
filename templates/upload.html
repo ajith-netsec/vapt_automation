@@ -44,7 +44,9 @@
       color: #34495e;
     }
 
-    input[type="text"], input[type="file"] {
+    input[type="text"],
+    input[type="file"],
+    select { /* Added select here */
       width: 100%;
       padding: 10px;
       margin-top: 5px;
@@ -53,6 +55,11 @@
       font-family: inherit;
       box-sizing: border-box;
       font-size: 1em;
+    }
+
+    input[type="file"] {
+        padding-top: 5px; /* Adjust for file input button height */
+        padding-bottom: 5px;
     }
 
     button {
@@ -86,7 +93,7 @@
   <header>Client Host Input Dashboard</header>
 
   <main>
-    <form class="upload-form" method="POST" action="/process-files" enctype="multipart/form-data">
+    <form class="upload-form" method="POST" action="/generate-dashboard" enctype="multipart/form-data">
       <h2>Upload Assessment CSVs</h2>
 
       <label for="vapt_type">VAPT Type:</label>
@@ -100,10 +107,10 @@
       <input type="text" name="company" id="company" placeholder="e.g. Acme Corp" required>
 
       <label for="vuln_file">Vulnerability CSV:</label>
-      <input type="file" name="vuln_file" id="vuln_file" required>
+      <input type="file" name="vuln_file" id="vuln_file" accept=".csv" required>
 
       <label for="port_file">Port Enumeration CSV:</label>
-      <input type="file" name="port_file" id="port_file" required>
+      <input type="file" name="port_file" id="port_file" accept=".csv" required>
 
       <button type="submit">Upload CSV Files</button>
     </form>
