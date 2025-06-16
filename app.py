@@ -197,6 +197,40 @@ def generate_vulnerability_heatmap(df):
 
     return df_clean, img_uri
 
+def process_os_enumeration(df):
+    df_os = df[df['Name'].str.strip() == 'OS Identification'].copy()
+    def extract_os(text):
+        lines = str(text).splitlines()
+        for line in lines:
+            if "Remote operating system :" in line:
+                return line.split("Remote operating system :", 1)[1].strip()
+            if "The remote host is running" in line:
+                return line.split("The remote host is running", 1)[1].strip()
+        return None
+    df_os = df_os[['Host', 'Plugin Output']].dropna()
+    df_os['OS Name'] = df_os['Plugin Output'].apply(extract_os)
+    df_os = df_os.dropna(subset=['OS Name'])[['Host', 'OS Name']]
+    os_counts = df_os['OS Name'].value_counts().sort_values(ascending=True)
+    img_uri = None
+    if not os_counts.empty:
+        colors = list(mcolors.TABLEAU_COLORS.values()) + list(mcolors.CSS4_COLORS.values())
+        chosen_colors = colors[:len(os_counts)]
+        plt.figure(figsize=(12, max(3, len(os_counts) * 0.6)))
+        bars = plt.barh(os_counts.index, os_counts.values, color=chosen_colors)
+        for i, (val, name) in enumerate(zip(os_counts.values, os_counts.index)):
+            plt.text(val + 0.1, i, str(val), va='center', fontsize=9)
+        plt.xlabel('Number of Hosts')
+        plt.ylabel('Operating System')
+        plt.title('Operating System Enumeration')
+        plt.grid(axis='x', linestyle='--', linewidth=0.5, alpha=0.7)
+        plt.tight_layout()
+        img = BytesIO()
+        plt.savefig(img, format='png')
+        plt.close()
+        img.seek(0)
+        img_uri = base64.b64encode(img.read()).decode('utf-8')
+    return df_os, img_uri
+
 @app.route('/')
 def index():
     return render_template('upload.html')
