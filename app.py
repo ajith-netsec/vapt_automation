@@ -1,8 +1,9 @@
 from flask import Flask, render_template, request, send_file
 import pandas as pd
-import matplotlib
+import matplotlib 
 matplotlib.use('Agg') # Configure Matplotlib for server-side image generation (no display needed)
 import matplotlib.pyplot as plt
+plt.style.use('static/vapt_style.mplstyle')
 import matplotlib.colors as mcolors
 import seaborn as sns
 from io import BytesIO
@@ -122,230 +123,218 @@ def get_vulnerability_classification(name, description):
     # If no specific match is found, return the default classification
     return VULNERABILITY_MAPPINGS["keywords"]['default']
 
-def generate_attack_type_graph(df):
-    """
-    Generates a bar chart showing the distribution of identified 'Attack Types'.
-
-    Args:
-        df (pd.DataFrame): The DataFrame containing processed vulnerability data,
-                           including the 'Attack_Type' column.
-
-    Returns:
-        str: A Base64 encoded string of the PNG image of the bar chart.
-    """
-    # Count the occurrences of each unique Attack_Type
-    counts = df['Attack_Type'].value_counts()
-    plt.figure(figsize=(8, 6)) # Set chart size
-    bars = plt.bar(counts.index, counts.values, color='#3b82f6') # Create blue bars
-    plt.title("Attack Type Distribution") # Set chart title
-    plt.xticks(rotation=45, ha='right') # Rotate x-axis labels for readability
-    
-    # Add count values on top of each bar
-    for bar in bars:
-        height = bar.get_height()
-        plt.text(bar.get_x() + bar.get_width()/2, height, f'{int(height)}', ha='center', va='bottom')
-    
-    plt.tight_layout() # Adjust layout to prevent labels from overlapping
-    buf = BytesIO() # Create an in-memory buffer to save the image
-    plt.savefig(buf, format='png', dpi=300) # Save the chart to the buffer as PNG
-    plt.close() # Close the plot to free up memory
-    buf.seek(0) # Reset buffer's position to the beginning
-    # Encode the image to Base64 for embedding in HTML
-    return base64.b64encode(buf.read()).decode('utf-8')
-
 def generate_attack_root_matrix(df):
     """
-    Generates a stacked bar chart showing the relationship between 'Attack Type'
-    and their underlying 'Root Cause'.
+    Generates a VAPT-style stacked bar chart showing 'Attack Type' vs 'Root Cause'.
 
     Args:
-        df (pd.DataFrame): The DataFrame containing processed vulnerability data,
-                           including 'Attack_Type' and 'Root_Cause' columns.
+        df (pd.DataFrame): Must include 'Attack_Type' and 'Root_Cause'.
 
     Returns:
-        str or None: A Base64 encoded string of the PNG image of the stacked bar chart,
-                     or None if the DataFrame is empty or missing required columns.
+        str or None: Base64-encoded PNG image of the stacked bar chart.
     """
-    # Check if the DataFrame is empty or essential columns are missing
     if df.empty or 'Attack_Type' not in df.columns or 'Root_Cause' not in df.columns:
         return None
 
-    # Create a pivot table to count vulnerabilities for each Attack Type and Root Cause combination
+    # Create pivot table
     pivot = df.groupby(['Attack_Type', 'Root_Cause']).size().unstack(fill_value=0)
 
-    fig, ax = plt.subplots(figsize=(12, 6)) # Set chart size
+    # Optional: Sort Attack_Type by total count for better visual ordering
+    attack_order = pivot.sum(axis=1).sort_values(ascending=False).index
+    pivot = pivot.loc[attack_order]
+
+    # Apply unified VAPT style
+    plt.style.use('static/vapt_style.mplstyle')  # Adjust path as needed
+
+    # Create the stacked bar chart
+    fig, ax = plt.subplots(figsize=(10, 6))  # Dynamically adjust height
+
     pivot.plot(
-        kind='bar',    # Create a bar chart
-        stacked=True,  # Stack the bars to show Root Causes within each Attack Type
-        colormap='Set3', # Use a 'Set3' colormap for distinct colors
-        edgecolor='black', # Add black edges to bars
-        alpha=0.9,     # Set transparency
-        ax=ax          # Plot on the defined axes
+        kind='bar',
+        stacked=True,
+        colormap='Set2',      # Unified color set
+        edgecolor='black',
+        alpha=0.95,
+        ax=ax
     )
 
-    plt.title('Attack Type vs Root Cause', fontsize=14, weight='bold', pad=15) # Set title
-    plt.xlabel('Attack Type', fontsize=12) # Set x-axis label
-    plt.ylabel('No. of Vulnerabilities', fontsize=12) # Set y-axis label
-    plt.xticks(rotation=30, ha='right', fontsize=10) # Rotate x-axis labels
-    plt.yticks(fontsize=10) # Set y-axis tick font size
-    # Place legend outside the plot area for better readability
-    plt.legend(title='Root_Cause', bbox_to_anchor=(1.02, 1), loc='upper left', fontsize=9, title_fontsize=10)
-    plt.tight_layout() # Adjust layout
+    # Title and labels
+    ax.set_title("Attack Type vs Root Cause", pad=20)
+    ax.set_xlabel("Attack Type")
+    ax.set_ylabel("Number of Vulnerabilities")
 
+    # Label formatting
+    ax.set_xticklabels(ax.get_xticklabels(), rotation=30, ha='right')
+    #ax.tick_params(axis='y', labelsize=10)
+
+    # Legend
+    ax.legend(
+        title="Root Cause",
+        bbox_to_anchor=(1.02, 1),
+        loc='upper left',
+        fontsize=9,
+        title_fontsize=10
+    )
+
+    # Layout and export
+    plt.tight_layout(pad=2.0)
     buf = BytesIO()
     plt.savefig(buf, format='png', dpi=300)
     plt.close()
     buf.seek(0)
+
     return base64.b64encode(buf.read()).decode('utf-8')
+
 
 def generate_risk_breakdown_chart(df):
     """
-    Generates a pie chart showing the distribution of vulnerabilities across
-    'Critical', 'High', 'Medium', and 'Low' risk levels.
+    Generates a unified pie chart showing distribution of vulnerabilities across
+    Critical, High, Medium, and Low risk levels with VAPT styling.
 
     Args:
-        df (pd.DataFrame): The DataFrame containing processed vulnerability data,
-                           including the 'Risk' column.
+        df (pd.DataFrame): DataFrame containing a 'Risk' column.
 
     Returns:
-        str: A Base64 encoded string of the PNG image of the pie chart.
+        str: Base64-encoded PNG image of the pie chart.
     """
-    risks = ['Critical', 'High', 'Medium', 'Low'] # Define the order of risk levels
-    df = df[df['Risk'].isin(risks)] # Filter to include only valid risk levels
-    counts = df['Risk'].value_counts().reindex(risks, fill_value=0) # Count occurrences and reindex to maintain order
+    # Apply the unified VAPT style
+    plt.style.use('static/vapt_style.mplstyle')  # Adjust path as needed
 
-    # Define sleek, modern colors for each risk level
-    colors = {
-        'Critical': '#ef4444',  # Red
-        'High': '#f97316',      # Orange
-        'Medium': '#3b82f6',    # Blue
-        'Low': '#10b981'        # Green
+    # Define risk levels and filter
+    risks = ['Critical', 'High', 'Medium', 'Low']
+    df = df[df['Risk'].isin(risks)]
+    counts = df['Risk'].value_counts().reindex(risks, fill_value=0)
+
+    # Consistent color palette
+    risk_colors = {
+       'Critical': '#b91c1c',  # Muted dark red
+        'High': '#e11d48',      # Muted red
+        'Medium': '#f59e0b',    # Muted orange
+        'Low': '#60a5fa'        # Muted blue
     }
 
-    fig, ax = plt.subplots(figsize=(6.5, 6.5)) # Set chart size
-    # Explode slices to emphasize critical/high risks in the pie chart
-    explode = [0.08, 0.06, 0.03, 0.01] 
+    # Explode config to emphasize higher risk
+    explode = [0.08, 0.06, 0.03, 0.01]
+
+    # Create figure
+    fig, ax = plt.subplots(figsize=(10, 6))
 
     wedges, texts, autotexts = ax.pie(
-        counts, # Data for the pie chart
-        labels=[f"{risk} ({count})" for risk, count in counts.items()], # Labels for each slice (e.g., "Critical (10)")
-        autopct='%1.1f%%', # Format percentage display (e.g., "25.5%")
-        startangle=140, # Starting angle for the first slice
-        explode=explode, # Apply the explode effect
-        shadow=False,  # No shadow for a cleaner look
-        colors=[colors[risk] for risk in counts.index], # Apply defined colors
-        wedgeprops={'edgecolor': 'white', 'linewidth': 2}, # White border for slices
-        textprops={'fontsize': 10} # Font size for inner text labels
+        counts,
+        labels=[f"{risk} ({count})" for risk, count in counts.items()],
+        autopct='%1.1f%%',
+        startangle=140,
+        explode=explode,
+        shadow=False,
+        colors=[risk_colors[risk] for risk in counts.index],
+        wedgeprops={'edgecolor': 'white', 'linewidth': 2},
+        textprops={'weight': 'bold'} 
     )
+   
 
-    # Set properties for the percentage text (auto-text) and outer labels
-    plt.setp(autotexts, size=11, weight='bold', color='black')
-    plt.setp(texts, size=11)
+    # Chart title
+    ax.set_title("Risk Level Distribution", pad=20)
 
-    ax.set_title("Risk Breakdown", fontsize=16, weight='bold', pad=20) # Set chart title
-    plt.tight_layout() # Adjust layout
+    # Adjust layout
+    plt.tight_layout(pad=2.0)
 
+    # Save to buffer and encode
     buf = BytesIO()
     plt.savefig(buf, format='png', dpi=300)
     plt.close()
     buf.seek(0)
+
     return base64.b64encode(buf.read()).decode('utf-8')
 
 def generate_vulnerability_heatmap(df):
     """
-    Generates a heatmap visualizing the number of vulnerabilities for each host
-    across different risk levels. Hosts are sorted by their total weighted risk.
-
-    Args:
-        df (pd.DataFrame): The DataFrame containing processed vulnerability data,
-                           including 'Risk' and 'Host' columns.
-
-    Returns:
-        tuple: A tuple containing:
-            - df_clean (pd.DataFrame): The cleaned DataFrame used for the heatmap.
-            - img_uri (str or None): A Base64 encoded string of the PNG image of the heatmap,
-                                     or None if the DataFrame is empty or missing required columns.
+    Generates a VAPT-style heatmap showing the count of vulnerabilities across
+    risk levels per host, sorted by weighted severity score.
     """
+
     valid_risks = ['Critical', 'High', 'Medium', 'Low']
 
-    # Check if essential columns are present before proceeding
-    if "Risk" not in df.columns or "Host" not in df.columns:
+    if 'Risk' not in df.columns or 'Host' not in df.columns:
         print("Error: 'Risk' or 'Host' column missing for heatmap generation.")
-        return df, None # Return original df and None if columns are missing
+        return df, None
 
-    # Filter for valid risk levels and drop rows with missing host information
-    df_clean = df[df["Risk"].isin(valid_risks)].dropna(subset=["Host"]).copy()
-    # Convert 'Risk' to a categorical type with a defined order for proper sorting
-    df_clean["Risk"] = pd.Categorical(df_clean["Risk"], categories=valid_risks, ordered=True)
+    df_clean = df[df['Risk'].isin(valid_risks)].dropna(subset=['Host']).copy()
+    df_clean['Risk'] = pd.Categorical(df_clean['Risk'], categories=valid_risks, ordered=True)
+
     if df_clean.empty:
-        return df_clean, None # Return empty df and None if no relevant data after filtering
+        return df_clean, None
 
-    # Create a pivot table: Hosts as index, Risk levels as columns, values are counts
-    pivot = df_clean.groupby(["Host", "Risk"], observed=True).size().unstack(fill_value=0)
-    pivot = pivot.reindex(columns=valid_risks, fill_value=0) # Ensure all risk columns are present
-    
-    # Calculate a weighted score for each host to sort them by overall severity
-    severity_weights = pd.Series({"Critical": 4, "High": 3, "Medium": 2, "Low": 1})
+    pivot = df_clean.groupby(['Host', 'Risk'], observed=True).size().unstack(fill_value=0)
+    pivot = pivot.reindex(columns=valid_risks, fill_value=0)
+
+    severity_weights = pd.Series({'Critical': 4, 'High': 3, 'Medium': 2, 'Low': 1})
     weighted_scores = pivot.dot(severity_weights)
-    pivot = pivot.loc[weighted_scores.sort_values(ascending=False).index] # Sort hosts by weighted score (highest risk first)
+    pivot = pivot.loc[weighted_scores.sort_values(ascending=False).index]
 
-    img_uri = None
-    try:
-        # Dynamically set figure height based on the number of hosts for better readability
-        plt.figure(figsize=(10, min(6, max(4, len(pivot) * 0.4))))
-        # Create a custom colormap from white to dark red for the heatmap
-        cmap = LinearSegmentedColormap.from_list("custom_red", ['#ffffff', '#fee2e2', '#fecaca', '#ef4444', '#dc2626', '#991b1b'], N=100)
-        
-        # Generate the heatmap using Seaborn
-        sns.heatmap(pivot, annot=True, fmt='d', cmap=cmap, linewidths=1, linecolor='white', 
-                    annot_kws={"weight": "bold", "fontsize": 10}, cbar_kws={"label": "Number of Vulnerabilities"})
-        
-        plt.xlabel('Risk Level', fontsize=10, weight='bold') # X-axis label
-        plt.ylabel('Host', fontsize=10, weight='bold')       # Y-axis label
-        plt.xticks(fontsize=9, weight='bold')                # X-axis tick font
-        plt.yticks(fontsize=9, weight='bold')                # Y-axis tick font
-        plt.tight_layout()                                   # Adjust layout
-        img = BytesIO()
-        plt.savefig(img, format='png', bbox_inches='tight', dpi=300) # Save image to buffer
-        plt.close()
-        img.seek(0)
-        img_uri = base64.b64encode(img.read()).decode('utf-8') # Encode to Base64
-    except Exception as e:
-        print(f"Error during heatmap generation: {e}")
+    # Apply style before plotting
+    plt.style.use('static/vapt_style.mplstyle')
 
+    cmap = LinearSegmentedColormap.from_list(
+        "custom_red",
+        ['#ffffff', '#fee2e2', '#fecaca', '#ef4444', '#dc2626', '#991b1b'],
+        N=100
+    )
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+
+    sns.heatmap(
+        pivot,
+        annot=True,
+        fmt='d',
+        cmap=cmap,
+        linewidths=0.2,
+        linecolor='#cccccc',
+        annot_kws={"weight": "bold", "fontsize": 9},  # Let size come from global style
+        cbar_kws={"label": "Number of Vulnerabilities"},
+        ax=ax
+    )
+
+    ax.set_title("Risk Severity Heatmap", pad=20)     # No fontsize override
+    ax.set_xlabel("Risk Level")                        # Fontsize handled by mplstyle
+    ax.set_ylabel("Host")
+
+    # Remove manual tick styling (handled by mplstyle)
+    ax.tick_params(axis='x', rotation=0)
+    ax.tick_params(axis='y')
+
+    plt.tight_layout(pad=2.0)
+    buf = BytesIO()
+    plt.savefig(buf, format='png', dpi=300, bbox_inches='tight')
+    plt.close()
+    buf.seek(0)
+
+    img_uri = base64.b64encode(buf.read()).decode('utf-8')
     return df_clean, img_uri
+
 
 def process_os_enumeration(df_original_raw):
     """
-    Extracts Operating System identification data from the raw DataFrame
-    (specifically looking for 'OS Identification' entries) and generates a
-    stacked bar chart showing OS distribution per host.
-
-    This function operates on the original raw data, as OS identification is
-    informational and should not be filtered by vulnerability-specific rules.
+    Extracts OS identification data and generates a unified stacked bar chart
+    showing OS distribution per host using the VAPT chart style.
 
     Args:
-        df_original_raw (pd.DataFrame): The raw DataFrame loaded from the CSV.
+        df_original_raw (pd.DataFrame): Raw scan data including OS identification entries.
 
     Returns:
-        tuple: A tuple containing:
-            - df_os (pd.DataFrame): The processed DataFrame with OS details.
-            - img_uri (str or None): A Base64 encoded string of the PNG image of the chart,
-                                     or None if no relevant data is found.
+        tuple: (processed DataFrame, base64 PNG string of chart)
     """
-    # Filter for rows specifically identified as 'OS Identification'
+    # Filter rows with 'OS Identification'
     df_os = df_original_raw[df_original_raw['Name'].str.strip() == 'OS Identification'].copy()
 
-    # Check if the 'Plugin_Output' column exists after initial filtering (it should have been renamed)
+    # Apply VAPT chart style
+    plt.style.use('static/vapt_style.mplstyle')  # Adjust path if needed
+    
     if 'Plugin_Output' not in df_os.columns:
-        print("Warning: 'Plugin_Output' column not found in OS Identification entries. Cannot generate OS enumeration graph.")
-        return pd.DataFrame(), None # Return empty DataFrame and no image if column is missing
+        print("Warning: 'Plugin_Output' column missing. Skipping OS enumeration chart.")
+        return pd.DataFrame(), None
 
+    # Extract OS name from plugin output
     def extract_os(text):
-        """
-        Helper function to extract the OS name from the 'Plugin_Output' text.
-        It looks for specific phrases indicating the OS.
-        """
         lines = str(text).splitlines()
         for line in lines:
             if "Remote operating system :" in line:
@@ -354,126 +343,134 @@ def process_os_enumeration(df_original_raw):
                 return line.split("The remote host is running", 1)[1].strip()
         return None
 
-    # Select 'Host' and 'Plugin_Output' columns and remove rows where 'Plugin_Output' is missing
     df_os = df_os[['Host', 'Plugin_Output']].dropna(subset=['Plugin_Output'])
-
     if df_os.empty:
-        print("No OS identification plugin output found after filtering for valid data.")
+        print("No valid OS data found.")
         return pd.DataFrame(), None
 
-    # Apply the extract_os helper to create a new 'OS Name' column
     df_os['OS Name'] = df_os['Plugin_Output'].apply(extract_os)
-    # Remove rows where 'OS Name' could not be extracted and keep only 'Host' and 'OS Name'
     df_os = df_os.dropna(subset=['OS Name'])[['Host', 'OS Name']]
-
     if df_os.empty:
-        print("No valid OS names extracted for enumeration graph.")
+        print("No OS names could be extracted.")
         return pd.DataFrame(), None
 
-    # Count occurrences per host/OS pair to prepare for plotting
+    # Prepare for stacked bar chart
     count_df = df_os.groupby(['Host', 'OS Name']).size().reset_index(name='Count')
-    # Pivot the table to get 'Host' as index and 'OS Name' as columns for stacked bar chart
     pivot_df = count_df.pivot(index='Host', columns='OS Name', values='Count').fillna(0)
 
-    img_uri = None
-    if not pivot_df.empty:
-        # Apply a modern professional style to the plot
-        plt.style.use('seaborn-v0_8-whitegrid')
+    if pivot_df.empty:
+        return df_os, None
 
-        # Create the stacked bar chart
-        fig, ax = plt.subplots(figsize=(8, max(2.5, len(pivot_df) * 0.4))) # Dynamically size figure
-        pivot_df.plot(
-            kind='bar',
-            stacked=True,
-            ax=ax,
-            colormap='Set3', # Use a distinct colormap
-            edgecolor='black',
-            width=0.6 # Width of the bars
-        )
+    fig, ax = plt.subplots(figsize=(10, 6))  # Dynamic height
+    pivot_df.plot(
+        kind='bar',
+        stacked=True,
+        ax=ax,
+        colormap='Set2',  # Balanced OS palette
+        edgecolor='black',
+        width=0.6
+    )
 
-        # Set chart labels and grid
-        ax.set_title("Operating System Distribution by Host", fontsize=13, pad=12)
-        ax.set_xlabel("Host Address", fontsize=11)
-        ax.set_ylabel("Number of OS Detections", fontsize=11)
-        ax.set_xticklabels(ax.get_xticklabels(), rotation=30, ha='right', fontsize=9) # Rotate x-axis labels
-        ax.grid(axis='y', linestyle='--', linewidth=0.5, alpha=0.7) # Add subtle y-grid
+    ax.set_title("Operating System Distribution by Host", pad=20)
+    ax.set_xlabel("Host Address")
+    ax.set_ylabel("OS Detection Count")
+    ax.set_xticklabels(ax.get_xticklabels(), rotation=30, ha='right', fontsize=9)
+    ax.grid(axis='y', linestyle='--', linewidth=0.5, alpha=0.5)
+    ax.legend(title="OS Name", bbox_to_anchor=(1.02, 1), loc='upper left', fontsize=9, title_fontsize=10)
 
-        # Position legend outside for better chart visibility
-        ax.legend(title="OS Name", bbox_to_anchor=(1.02, 1), loc='upper left', fontsize=9, title_fontsize=10)
+    plt.tight_layout(pad=2.0)
 
-        plt.tight_layout() # Adjust layout
-        buf = BytesIO()
-        plt.savefig(buf, format='png', dpi=300, bbox_inches='tight') # Save image
-        plt.close()
-        buf.seek(0)
-        img_uri = base64.b64encode(buf.read()).decode('utf-8') # Encode to Base64
+    buf = BytesIO()
+    plt.savefig(buf, format='png', dpi=300, bbox_inches='tight')
+    plt.close()
+    buf.seek(0)
+    img_uri = base64.b64encode(buf.read()).decode('utf-8')
 
     return df_os, img_uri
 
 def process_port_data(df_raw_ports_file):
     """
-    Processes the raw port enumeration DataFrame to generate a heatmap
-    showing open ports for each host. This heatmap indicates which hosts
-    have which ports open (1 for open, 0 for closed).
+    Processes raw port enumeration data and generates a VAPT-style heatmap
+    showing which ports are open on each host.
 
     Args:
-        df_raw_ports_file (pd.DataFrame): The raw DataFrame containing port enumeration data.
+        df_raw_ports_file (pd.DataFrame): Raw DataFrame containing 'Host' and 'Port' info.
 
     Returns:
-        tuple: A tuple containing:
-            - df_clean (pd.DataFrame): The processed DataFrame with port details.
-            - img_uri (str or None): A Base64 encoded string of the PNG image of the heatmap,
-                                     or None if no valid data is found.
+        tuple: (processed DataFrame, base64-encoded PNG image string)
     """
-    # Filter out ports that are '0' and hosts with no data, then make a copy
+
+    # Clean and validate data
     df_clean = df_raw_ports_file[df_raw_ports_file['Port'] != 0].dropna(subset=['Host']).copy()
-    
-    # Convert 'Port' column to numeric type; coerce errors will turn invalid values into NaN
     df_clean['Port'] = pd.to_numeric(df_clean['Port'], errors='coerce')
-    df_clean = df_clean.dropna(subset=['Port']) # Remove rows where 'Port' could not be converted
-    df_clean['Port'] = df_clean['Port'].astype(int) # Convert 'Port' to integer type
+    df_clean = df_clean.dropna(subset=['Port'])
+    df_clean['Port'] = df_clean['Port'].astype(int)
 
-    img_uri = None
-    if not df_clean.empty:
-        # Create a DataFrame for plotting: unique Host-Port pairs, marked with '1' for presence
-        # This will be pivoted to create the Host (columns) vs Port (index) structure.
-        heatmap_data_for_plot = df_clean[['Host', 'Port']].drop_duplicates()
-        
-        # Pivot the table: 'Port' as index (rows), 'Host' as columns, and '1' to indicate an open port
-        heatmap_data_for_plot = heatmap_data_for_plot.pivot_table(
-            index='Port',
-            columns='Host',
-            aggfunc=lambda x: 1, # Mark presence (open port) with 1
-            fill_value=0        # Fill missing values (closed ports) with 0
-        )
-
-        # Define a custom colormap for the heatmap (e.g., light grey for 0, blue for 1)
-        cmap = LinearSegmentedColormap.from_list("custom_cmap", ['#f2f2f2', '#6aa9dc'], N=256)
-        
-        # Dynamically set figure dimensions for the heatmap to fit hosts and ports well
-        fig_width = max(10, len(heatmap_data_for_plot.columns) * 0.4)
-        fig_height = max(6, len(heatmap_data_for_plot.index) * 0.2) 
-
-        plt.figure(figsize=(fig_width, fig_height))
-        
-        # Generate the heatmap
-        sns.heatmap(heatmap_data_for_plot, annot=False, fmt='d', cmap=cmap, cbar=False, linewidths=0.5, linecolor='black')
-        plt.title('Port Enumeration Heatmap') # Set chart title
-        plt.xlabel('Host IP') # X-axis label
-        plt.ylabel('Port Number') # Y-axis label
-        plt.xticks(rotation=90) # Rotate X-axis labels for host IPs
-        plt.yticks(rotation=0) # Keep Y-axis labels (port numbers) horizontal
-        
-        img = BytesIO()
-        plt.tight_layout() # Adjust layout
-        plt.savefig(img, format='png') # Save image to buffer
-        plt.close()
-        img.seek(0)
-        img_uri = base64.b64encode(img.read()).decode('utf-8') # Encode to Base64
-    else:
+    if df_clean.empty:
         print("No valid port data found to generate heatmap.")
+        return pd.DataFrame(), None
 
-    return df_clean, img_uri # Return cleaned DataFrame and image URI
+    # Create pivot table: Port as rows, Host as columns, 1 for open ports
+    plot_df = df_clean[['Host', 'Port']].drop_duplicates()
+    heatmap_df = plot_df.pivot_table(
+        index='Port',
+        columns='Host',
+        aggfunc=lambda x: 1,
+        fill_value=0
+    )
+
+    # Sort hosts by number of open ports (descending)
+    sorted_hosts = heatmap_df.sum(axis=0).sort_values(ascending=False).index
+    heatmap_df = heatmap_df[sorted_hosts]
+
+    # Apply unified VAPT chart style (ensure file exists or adjust path)
+    plt.style.use('static/vapt_style.mplstyle')
+
+    # Define consistent color mapping: gray (0) to blue (1)
+    cmap = LinearSegmentedColormap.from_list("custom_cmap", ['#f2f2f2', '#3b82f6'], N=256)
+    
+    # Dynamic sizing
+    #fig_width = min(8, max(6, len(heatmap_df.columns) * 0.4))
+    #fig_height = min(14, max(4, len(heatmap_df.index) * 0.5))
+
+    if len(heatmap_df.columns) > 50 or len(heatmap_df.index) > 50:
+        fig_width = 6
+        fig_height = 15
+
+    
+    fig, ax = plt.subplots(figsize=(fig_width,fig_height))
+    sns.heatmap(
+        heatmap_df,
+        annot=False,
+        fmt='d',
+        cmap=cmap,
+        cbar=False,
+        linewidths=0.2,
+        linecolor='black',
+        ax=ax,
+        square=False,     # Avoid force-squaring (helps with spacing)
+        clip_on=False 
+    )
+    #ax.set_xlim(-0.1, len(heatmap_df.columns) -0.5)
+    # Unified label formatting
+    ax.set_title("Port Enumeration Heatmap", weight='bold', pad=15)
+    ax.set_xlabel("Host IP", weight='bold')
+    ax.set_ylabel("Port Number", weight='bold')
+    ax.set_xticklabels(ax.get_xticklabels(), rotation=45, fontsize=8)
+    ax.set_yticklabels(ax.get_yticklabels(), rotation=0,  fontsize=8)
+    ax.tick_params(axis='y', pad=0)
+
+    plt.tight_layout(pad=0.5)
+    plt.subplots_adjust(left=0.15)
+
+    buf = BytesIO()
+    plt.tight_layout(pad=0.5)
+    plt.savefig(buf, format='png', dpi=300, bbox_inches='tight')
+    plt.close()
+    buf.seek(0)
+
+    img_uri = base64.b64encode(buf.read()).decode('utf-8')
+    return df_clean, img_uri
 
 def process_risk_data(df_raw, vapt_type):
     """
@@ -549,11 +546,10 @@ def process_risk_data(df_raw, vapt_type):
     # 5. Generate Dashboard Graphs (using the cleaned DataFrame)
     heatmap_df_for_return, heatmap_uri = generate_vulnerability_heatmap(df_cleaned)
     risk_breakdown_uri = generate_risk_breakdown_chart(df_cleaned)
-    attack_type_uri = generate_attack_type_graph(df_cleaned)
     attack_root_uri = generate_attack_root_matrix(df_cleaned)
 
     # Return the fully processed DataFrame and all generated graph URIs
-    return df_cleaned, risk_breakdown_uri, attack_type_uri, attack_root_uri, heatmap_uri
+    return df_cleaned, risk_breakdown_uri, attack_root_uri, heatmap_uri
 
 @app.route('/')
 def index():
@@ -603,7 +599,7 @@ def generate_dashboard():
     # --- Data Processing for Dashboard Components ---
     # 2. Process Vulnerability Risk Data:
     # This function handles all filtering, classification, and generates the risk-related charts.
-    df_cleaned_for_display, risk_breakdown_uri, attack_type_uri, attack_root_uri, heatmap_uri = \
+    df_cleaned_for_display, risk_breakdown_uri, attack_root_uri, heatmap_uri = \
         process_risk_data(df_raw_vuln, vapt_type)
 
     # 3. Process OS Enumeration Data:
@@ -637,7 +633,6 @@ def generate_dashboard():
     return render_template('dashboard.html',
         heatmap_uri=heatmap_uri,
         risk_breakdown_uri=risk_breakdown_uri,
-        attack_type_uri=attack_type_uri,
         attack_root_uri=attack_root_uri,
         os_enumeration_uri=os_enumeration_uri,
         port_enumeration_uri=port_enumeration_uri,

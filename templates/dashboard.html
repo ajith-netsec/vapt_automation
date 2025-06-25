@@ -5,161 +5,196 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
     <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: #f5f5f5;
-            color: #333;
-        }
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        margin: 0;
+        padding: 0;
+        background-color: #f5f5f5;
+        color: #333;
+    }
 
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 30px 20px;
-        }
+    .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 30px 20px;
+    }
 
-        .header {
-            text-align: center;
-            margin-bottom: 40px;
-            padding-bottom: 20px;
-            border-bottom: 2px solid #ddd;
-        }
+    .header {
+        text-align: center;
+        margin-bottom: 40px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid #ddd;
+    }
 
-        .header h1 {
-            font-size: 28px;
-            margin-bottom: 8px;
-            font-weight: bold;
-        }
+    .header h1 {
+        font-size: 28px;
+        margin-bottom: 8px;
+        font-weight: bold;
+    }
 
+    .graphs-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 30px;
+        margin-bottom: 40px;
+    }
+
+    .graph-column {
+        flex: 1;
+        min-width: 320px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .visualization {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .visualization.full-width {
+        margin-top: 40px;
+        margin-bottom: 60px;
+        overflow-x: auto;
+        max-width: 5000px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .graph-container {
+        text-align: center;
+        position: relative;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .graph-title {
+        font-size: 18px;
+        font-weight: bold;
+        text-align: left;
+        margin-bottom: 25px;
+        border-bottom: 1px solid #ddd;
+        padding-bottom: 12px;
+    }
+
+    .graph-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        max-height: unset;
+        overflow-y: unset;
+    }
+
+    .graph-content img {
+        max-width: 90%;
+        max-height: 500px;
+        height: auto;
+        display: block;
+        margin: 0 auto 20px;
+        object-fit: contain;
+    }
+
+    .download-btn {
+        margin-top: auto;
+        padding: 10px 20px;
+        font-size: 14px;
+        background-color: #2563eb;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        width: 100%;
+        max-width: 200px;
+    }
+
+    .download-btn:hover {
+        background-color: #1d4ed8;
+    }
+
+    .table-container {
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        margin-top: 20px;
+        font-size: 14px;
+    }
+
+    th, td {
+        padding: 12px 15px;
+        border-bottom: 1px solid #ddd;
+        text-align: left;
+    }
+
+    th {
+        background-color: #f8f9fa;
+        font-weight: bold;
+    }
+
+    tr:hover {
+        background-color: #f1f1f1;
+    }
+
+    .no-data-message {
+        text-align: center;
+        padding: 20px;
+        color: #777;
+        font-style: italic;
+    }
+
+    .graph-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .large-graph img {
+        max-width: 100%;
+        max-height: none;
+    }
+
+    .large-graph-container {
+        max-width: 100% !important;
+    }
+    @media (max-width: 768px) {
         .graphs-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 30px;
-            margin-bottom: 40px;
+            flex-direction: column;
         }
 
         .graph-column {
-            flex: 1;
-            min-width: 320px;
-            display: flex;
-            flex-direction: column;
+            width: 100%;
         }
 
         .visualization {
-            background: white;
-            padding: 25px;
-            border-radius: 10px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-            height: 100%;
-            display: flex;
-            flex-direction: column;
+            margin-bottom: 30px;
+        }
+    }
+
+    @media (min-width: 769px) and (max-width: 1200px) {
+        .graph-column {
+            flex: 1 1 48%;
         }
 
         .visualization.full-width {
-            margin-top: 40px;
-            margin-bottom: 60px;
-            overflow-x: auto;
+            max-width: 95%;
         }
+    }
 
-        .graph-container {
-            text-align: center;
-            position: relative;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-        }
+   
 
-        .graph-title {
-            font-size: 18px;
-            font-weight: bold;
-            text-align: left;
-            margin-bottom: 25px;
-            border-bottom: 1px solid #ddd;
-            padding-bottom: 12px;
-        }
+</style>
 
-        .graph-content {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px 0;
-        }
-
-        .graph-container img {
-            max-width: 100%;
-            height: auto;
-            display: block;
-            margin: 0 auto 20px;
-        }
-
-        .download-btn {
-            margin-top: auto;
-            padding: 10px 20px;
-            font-size: 14px;
-            background-color: #2563eb;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            width: 100%;
-            max-width: 200px;
-        }
-
-        .download-btn:hover {
-            background-color: #1d4ed8;
-        }
-
-        .table-container {
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            background: white;
-            margin-top: 20px;
-            font-size: 14px;
-        }
-
-        th, td {
-            padding: 12px 15px;
-            border-bottom: 1px solid #ddd;
-            text-align: left;
-        }
-
-        th {
-            background-color: #f8f9fa;
-            font-weight: bold;
-        }
-
-        tr:hover {
-            background-color: #f1f1f1;
-        }
-
-        .no-data-message { /* New style for no data text */
-            text-align: center;
-            padding: 20px;
-            color: #777;
-            font-style: italic;
-        }
-
-        @media (max-width: 768px) {
-            .graphs-row {
-                flex-direction: column;
-            }
-
-            .graph-column {
-                width: 100%;
-            }
-
-            .visualization {
-                margin-bottom: 30px;
-            }
-        }
-    </style>
 </head>
 <body>
     <div class="container">
@@ -183,21 +218,7 @@
                     </div>
                 </div>
             </div>
-            <div class="graph-column">
-                <div class="visualization">
-                    <div class="graph-container" id="attack-chart">
-                        <div class="graph-title">Attack Type Distribution</div>
-                        <div class="graph-content">
-                            {% if attack_type_uri %}
-                                <img src="data:image/png;base64,{{ attack_type_uri }}" alt="Attack Type Chart">
-                                <button class="download-btn" onclick="downloadImage('attack-chart', 'attack_type_distribution')">Download Chart</button>
-                            {% else %}
-                                <p class="no-data-message">No attack type data available.</p>
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-            </div>
+            
         </div>
 
         <div class="visualization full-width">
@@ -242,16 +263,17 @@
             </div>
         </div>
 
-        <div class="visualization full-width">
+        <div class="visualization full-width large-graph-container">
             <div class="graph-container" id="port-enumeration-chart">
                 <div class="graph-title">Port Enumeration Heatmap</div>
-                <div class="graph-content">
-                    {% if port_enumeration_uri %}
-                        <img src="data:image/png;base64,{{ port_enumeration_uri }}" alt="Port Enumeration Heatmap">
-                        <button class="download-btn" onclick="downloadImage('port-enumeration-chart', 'port_enumeration_heatmap')">Download Chart</button>
-                    {% else %}
-                        <p class="no-data-message">No port enumeration data available to generate a heatmap.</p>
-                    {% endif %}
+                    <div class="graph-content large-graph">
+                        {% if port_enumeration_uri %}
+                            <img src="data:image/png;base64,{{ port_enumeration_uri }}" alt="Port Enumeration Heatmap">
+                            <button class="download-btn" onclick="downloadImage('port-enumeration-chart', 'port_enumeration_heatmap')">Download Chart</button>
+                        {% else %}
+                            <p class="no-data-message">No port enumeration data available to generate a heatmap.</p>
+                        {% endif %}
+                    </div>
                 </div>
             </div>
         </div>

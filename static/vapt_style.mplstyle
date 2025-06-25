@@ -1,0 +1,34 @@
+# Font family and base size
+font.family: DejaVu Sans
+font.size: 10
+
+figure.figsize: 10, 6
+savefig.dpi: 300
+figure.autolayout: False
+
+# Axis titles and labels
+axes.titlesize: 12
+axes.labelsize: 10
+axes.titleweight: bold
+axes.labelweight: bold
+
+# Tick label size
+xtick.labelsize: 10
+ytick.labelsize: 10
+
+# Legend styling
+legend.fontsize: 10
+legend.title_fontsize: 10
+legend.frameon: False
+
+# Grid and spines
+axes.grid: False
+axes.edgecolor: grey
+axes.linewidth: 1.0
+
+# Heatmap appearance
+lines.linewidth: 1.5
+
+# Savefig
+savefig.bbox: tight
+savefig.pad_inches: 0.2
