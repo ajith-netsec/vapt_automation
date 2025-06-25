@@ -278,41 +278,6 @@
             </div>
         </div>
 
-        <div class="visualization">
-            <div class="graph-title">Detailed Findings</div>
-            <div class="table-container">
-                {% if row_data %}
-                    <table>
-                        <thead>
-                            <tr>
-                                {% for header in column_names %}
-                                    <th>{{ header }}</th>
-                                {% endfor %}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for row in row_data %}
-                                <tr>
-                                    {% for cell in row %}
-                                        <td>{{ cell }}</td>
-                                    {% endfor %}
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                {% else %}
-                    <p class="no-data-message">No detailed findings available for display based on current filters.</p>
-                {% endif %}
-            </div>
-            <div style="text-align: center; margin-top: 30px;">
-                <a href="{{ url_for('download_excel', report_type='vuln', company=company, download_id=download_id) }}" class="download-btn" style="display: inline-block; width: 180px; margin: 10px;">Download Vulnerability Excel</a>
-                <a href="{{ url_for('download_word', report_type='vuln', company=company, download_id=download_id) }}" class="download-btn" style="display: inline-block; width: 180px; margin: 10px; background-color: #007bff;">Download Vulnerability Word</a>
-            </div>
-            <div style="text-align: center; margin-top: 20px;">
-                <a href="{{ url_for('download_word', report_type='os_enum', company=company, download_id=download_id) }}" class="download-btn" style="display: inline-block; width: 180px; margin: 10px; background-color: #17a2b8;">Download OS Enum Word</a>
-                <a href="{{ url_for('download_word', report_type='port_enum', company=company, download_id=download_id) }}" class="download-btn" style="display: inline-block; width: 180px; margin: 10px; background-color: #6f42c1;">Download Port Enum Word</a>
-            </div>
-        </div>
         </div>
 
     <script>

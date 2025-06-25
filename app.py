@@ -430,15 +430,13 @@ def process_port_data(df_raw_ports_file):
     cmap = LinearSegmentedColormap.from_list("custom_cmap", ['#f2f2f2', '#3b82f6'], N=256)
     
     # Dynamic sizing
-    #fig_width = min(8, max(6, len(heatmap_df.columns) * 0.4))
-    #fig_height = min(14, max(4, len(heatmap_df.index) * 0.5))
-
-    if len(heatmap_df.columns) > 50 or len(heatmap_df.index) > 50:
-        fig_width = 6
-        fig_height = 15
-
-    
+    fig_width = min(12, max(6, len(heatmap_df.columns) * 0.4))
+    fig_height = min(10, max(4, len(heatmap_df.index) * 0.25))
     fig, ax = plt.subplots(figsize=(fig_width,fig_height))
+    #if len(heatmap_df.columns) > 50 or len(heatmap_df.index) > 50:
+     #   fig_width = 6
+      #  fig_height = 15
+
     sns.heatmap(
         heatmap_df,
         annot=False,
@@ -453,18 +451,19 @@ def process_port_data(df_raw_ports_file):
     )
     #ax.set_xlim(-0.1, len(heatmap_df.columns) -0.5)
     # Unified label formatting
-    ax.set_title("Port Enumeration Heatmap", weight='bold', pad=15)
-    ax.set_xlabel("Host IP", weight='bold')
-    ax.set_ylabel("Port Number", weight='bold')
-    ax.set_xticklabels(ax.get_xticklabels(), rotation=45, fontsize=8)
-    ax.set_yticklabels(ax.get_yticklabels(), rotation=0,  fontsize=8)
-    ax.tick_params(axis='y', pad=0)
+    ax.set_aspect('auto')  # prevents stretching
+    #ax.set_title("Port Enumeration Heatmap", weight='bold', pad=10)
+    ax.set_xlabel("Host IP", weight='bold', fontsize=8)
+    ax.set_ylabel("Port Number", weight='bold', fontsize=8)
+    ax.set_xticklabels(ax.get_xticklabels(), rotation=45, fontsize=6)
+    ax.set_yticklabels(ax.get_yticklabels(), rotation=0,  fontsize=6)
+    #ax.tick_params(axis='y', pad=0)
 
     plt.tight_layout(pad=0.5)
-    plt.subplots_adjust(left=0.15)
+    #plt.subplots_adjust(left=0.15)
 
     buf = BytesIO()
-    plt.tight_layout(pad=0.5)
+    #plt.tight_layout(pad=0.5)
     plt.savefig(buf, format='png', dpi=300, bbox_inches='tight')
     plt.close()
     buf.seek(0)
