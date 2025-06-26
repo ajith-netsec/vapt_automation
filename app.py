@@ -663,6 +663,9 @@ def generate_dashboard():
 
     summary_df = generate_summary_table(df_cleaned_for_display, all_hosts)
     summary_table = summary_df.to_dict(orient='records')
+    memory_store[download_id] = {  # ensure the base key exists
+    'summary_table': summary_table
+}
 
     # --- Store Processed Data for Downloads ---
     # Store the results in the global in-memory store using the unique download_id.
@@ -670,7 +673,8 @@ def generate_dashboard():
     memory_store[download_id] = {
         'vuln': df_cleaned_for_display, # Data for detailed vulnerability table and reports
         'os_enum': df_os_enumerated,     # Data for OS enumeration report
-        'port_enum': df_ports_processed  # Data for Port enumeration report
+        'port_enum': df_ports_processed,  # Data for Port enumeration report
+        'summary_table': summary_table
     }
     
     # --- Prepare Summary Counts for Dashboard Display ---
@@ -1030,6 +1034,71 @@ def download_word(report_type, company, download_id):
         as_attachment=True, # Forces browser to download as an attachment
         download_name=f"{company}_{report_type}_report.docx", # Suggested filename for download
         mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document' # MIME type for Word files
+    )
+
+@app.route('/download-summary-word/<company>/<download_id>')
+def download_summary_word(company, download_id):
+    summary_data = request.args.get("summary_table")
+    if not summary_data:
+        summary_data = memory_store.get(download_id, {}).get("summary_table")
+
+    # Fallback if not found in memory_store
+    if not summary_data:
+        return "Summary data not found. Please regenerate the dashboard.", 404
+
+    # Recreate DataFrame
+    summary_df = pd.DataFrame(summary_data)
+
+    doc = Document()
+    doc.add_heading(f'{company} - Risk Summary by Host', level=1)
+
+    if summary_df.empty:
+        doc.add_paragraph("No summary data available.")
+    else:
+        # Define display columns
+        columns = summary_df.columns.tolist()
+
+        table = doc.add_table(rows=1, cols=len(columns))
+        table.alignment = WD_TABLE_ALIGNMENT.LEFT
+        table.style = 'Table Grid'
+
+        # Header Row
+        hdr_cells = table.rows[0].cells
+        for i, col in enumerate(columns):
+            hdr_cells[i].text = col
+            for para in hdr_cells[i].paragraphs:
+                para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                for run in para.runs:
+                    run.font.name = 'Cambria'
+                    run.font.size = Pt(12)
+                    run.bold = True
+            shading_elm = OxmlElement('w:shd')
+            shading_elm.set(qn('w:fill'), "EDEDED")
+            hdr_cells[i]._tc.get_or_add_tcPr().append(shading_elm)
+
+        # Data Rows
+        for _, row in summary_df.iterrows():
+            cells = table.add_row().cells
+            for i, col in enumerate(columns):
+                value = row[col]
+                cells[i].text = str(value)
+                for para in cells[i].paragraphs:
+                    para.alignment = WD_ALIGN_PARAGRAPH.CENTER if i > 0 else WD_ALIGN_PARAGRAPH.LEFT
+                    for run in para.runs:
+                        run.font.name = 'Cambria'
+                        run.font.size = Pt(11)
+
+    doc.add_paragraph("")  # spacing
+
+    stream = BytesIO()
+    doc.save(stream)
+    stream.seek(0)
+
+    return send_file(
+        stream,
+        as_attachment=True,
+        download_name=f"{company}_risk_summary.docx",
+        mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     )
 
 if __name__ == '__main__':
