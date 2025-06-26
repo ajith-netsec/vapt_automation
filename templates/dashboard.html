@@ -166,7 +166,43 @@
         <div class="header">
             <h1>VAPT Assessment Report - {{ company }}</h1>
         </div>
-
+         <!-- Risk Summary Table -->
+        <div class="visualization full-width">
+            <div class="graph-title">Risk Summary by Host</div>
+            <div class="table-container">
+                {% if summary_table %}
+                    <table>
+                        <thead>
+                            <tr>
+                                <th rowspan="2">Target Host Address</th>
+                                {% for risk in ['Critical', 'High', 'Medium', 'Low'] %}
+                                    <th colspan="2">{{ risk }}</th>
+                                {% endfor %}
+                            </tr>
+                            <tr>
+                                {% for _ in ['Critical', 'High', 'Medium', 'Low'] %}
+                                    <th>Initial</th>
+                                    <th>Final</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in summary_table %}
+                                <tr>
+                                    <td>{{ row['Host'] }}</td>
+                                    {% for risk in ['Critical', 'High', 'Medium', 'Low'] %}
+                                        <td>{{ row[risk + '_Initial'] }}</td>
+                                        <td>{{ row[risk + '_Final'] }}</td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="no-data-message">No summary data available.</p>
+                {% endif %}
+            </div>
+        </div>
         <div class="graphs-row">
             <div class="graph-column">
                 <div class="visualization">

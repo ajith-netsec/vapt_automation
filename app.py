@@ -475,6 +475,44 @@ def process_port_data(df_raw_ports_file):
 
     return df_clean, img_uri # Return cleaned DataFrame and image URI
 
+def generate_summary_table(df, all_hosts):
+    """
+    Generates a vulnerability summary table including all provided hosts,
+    even if they have zero vulnerabilities. All 'Final' columns are set to 0.
+    
+    Args:
+        df (pd.DataFrame): Cleaned vulnerability data with 'Host' and 'Risk'.
+        all_hosts (list): List of all scanned IPs (including clean ones).
+    
+    Returns:
+        pd.DataFrame: Summary table.
+    """
+    risks = ['Critical', 'High', 'Medium', 'Low']
+    summary_rows = []
+
+    for host in all_hosts:
+        row = {'Host': host}
+        host_data = df[df['Host'] == host]
+
+        for risk in risks:
+            count = host_data[host_data['Risk'] == risk].shape[0]
+            row[f'{risk}_Initial'] = count
+            row[f'{risk}_Final'] = 0  # Always zero
+
+        summary_rows.append(row)
+
+    summary_df = pd.DataFrame(summary_rows)
+
+    # Add Grand Total row
+    total_row = {'Host': 'Grand Total'}
+    for risk in risks:
+        total_row[f'{risk}_Initial'] = summary_df[f'{risk}_Initial'].sum()
+        total_row[f'{risk}_Final'] = 0
+
+    summary_df = pd.concat([summary_df, pd.DataFrame([total_row])], ignore_index=True)
+    return summary_df
+
+
 def process_risk_data(df_raw, vapt_type):
     """
     Orchestrates the processing of vulnerability data for risk analysis.
@@ -575,6 +613,9 @@ def generate_dashboard():
     company = request.form.get('company', '').strip() # Company name entered by user
     vapt_type = request.form.get('vapt_type', '').strip().lower() # Type of VAPT (internal/external)
 
+    
+
+
     # Basic input validation: ensure all required fields/files are provided
     if not vuln_file or not company or not port_file:
         return "Missing input: Please provide both the vulnerability file, port file, and company name.", 400
@@ -600,6 +641,10 @@ def generate_dashboard():
     # you would add specific renames here. E.g.:
     # df_raw_port = df_raw_port.rename(columns={"Service_Port": "Port_Number"})
 
+    # Get all unique hosts from vulnerability and port files
+    all_hosts = sorted(set(df_raw_vuln['Host'].dropna().unique()).union(
+                   set(df_raw_port['Host'].dropna().unique())))
+
     # --- Data Processing for Dashboard Components ---
     # 2. Process Vulnerability Risk Data:
     # This function handles all filtering, classification, and generates the risk-related charts.
@@ -615,6 +660,9 @@ def generate_dashboard():
     # This function extracts port information and generates the port heatmap.
     # It uses the dedicated raw port DataFrame.
     df_ports_processed, port_enumeration_uri = process_port_data(df_raw_port)
+
+    summary_df = generate_summary_table(df_cleaned_for_display, all_hosts)
+    summary_table = summary_df.to_dict(orient='records')
 
     # --- Store Processed Data for Downloads ---
     # Store the results in the global in-memory store using the unique download_id.
@@ -648,7 +696,8 @@ def generate_dashboard():
         high_count=high_count,                               # Count of high vulnerabilities
         medium_count=medium_count,                           # Count of medium vulnerabilities
         low_count=low_count,                                 # Count of low vulnerabilities
-        download_id=download_id                              # Unique ID for linking downloads
+        download_id=download_id,                            # Unique ID for linking downloads
+        summary_table=summary_table            # Summary table data for download
     )
 
 @app.route('/download-excel/<report_type>/<company>/<download_id>')
