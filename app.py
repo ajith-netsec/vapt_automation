@@ -9,8 +9,10 @@ import seaborn as sns
 from io import BytesIO
 import base64
 from matplotlib.colors import LinearSegmentedColormap
+import plotly.graph_objects as go
 import time
 import re
+import plotly.express as px
 from collections import defaultdict # Used for counting items in report generation
 # For generating unique IDs for report downloads (more robust than timestamp for high traffic)
 import uuid 
@@ -125,10 +127,8 @@ def get_vulnerability_classification(name, description):
 
 def generate_attack_root_matrix(df):
     """
-    Generates a VAPT-style stacked bar chart showing 'Attack Type' vs 'Root Cause'.
-
-    Args:
-        df (pd.DataFrame): Must include 'Attack_Type' and 'Root_Cause'.
+    Generates a VAPT-style stacked bar chart showing 'Attack Type' vs 'Root Cause'
+    using Plotly for enhanced visuals and interactivity.
 
     Returns:
         str or None: Base64-encoded PNG image of the stacked bar chart.
@@ -136,60 +136,73 @@ def generate_attack_root_matrix(df):
     if df.empty or 'Attack_Type' not in df.columns or 'Root_Cause' not in df.columns:
         return None
 
-    # Create pivot table
-    pivot = df.groupby(['Attack_Type', 'Root_Cause']).size().unstack(fill_value=0)
+    # Group and count occurrences
+    grouped = df.groupby(['Attack_Type', 'Root_Cause']).size().reset_index(name='Count')
 
-    # Optional: Sort Attack_Type by total count for better visual ordering
-    attack_order = pivot.sum(axis=1).sort_values(ascending=False).index
-    pivot = pivot.loc[attack_order]
+    # Sort attack types by total count (for x-axis order)
+    total_counts = grouped.groupby('Attack_Type')['Count'].sum().sort_values(ascending=False)
+    attack_order = total_counts.index.tolist()
 
-    # Apply unified VAPT style
-    plt.style.use('static/vapt_style.mplstyle')  # Adjust path as needed
-
-    # Create the stacked bar chart
-    fig, ax = plt.subplots(figsize=(10, 6))  # Dynamically adjust height
-
-    pivot.plot(
-        kind='bar',
-        stacked=True,
-        colormap='Set2',      # Unified color set
-        edgecolor='black',
-        alpha=0.95,
-        ax=ax
+    # Set categorical order (not reversed here)
+    grouped['Attack_Type'] = pd.Categorical(
+    grouped['Attack_Type'], categories=attack_order, ordered=True
     )
 
-    # Title and labels
-    ax.set_title("Attack Type vs Root Cause", pad=20)
-    ax.set_xlabel("Attack Type")
-    ax.set_ylabel("Number of Vulnerabilities")
+    # Reorder rows in grouped DataFrame to match attack_order (left to right)
+    grouped = grouped.sort_values(by='Attack_Type')
 
-    # Label formatting
-    ax.set_xticklabels(ax.get_xticklabels(), rotation=30, ha='right')
-    #ax.tick_params(axis='y', labelsize=10)
+    # Define a visually appealing color palette (optional)
+    custom_colors = [
+        "#4e79a7",  # Muted Blue
+        "#76b7b2",  # Teal
+        "#edc948",  # Mustard Yellow
+        "#b07aa1",  # Purple
+        "#ff9da7",  # Light Pink
+        "#9c755f",  # Brown
+        "#bab0ab",  # Gray
+        "#17becf",  # Sky Blue
+        "#8c564b"   # Dark Brown
+        "#b07aa1",  # Soft Purple   
+    ]
 
-    # Legend
-    ax.legend(
-        title="Root Cause",
-        bbox_to_anchor=(1.02, 1),
-        loc='upper left',
-        fontsize=9,
-        title_fontsize=10
+    # Create stacked bar chart using Plotly
+    fig = px.bar(
+        grouped,
+        x='Attack_Type',
+        y='Count',
+        color='Root_Cause',
+        color_discrete_sequence=custom_colors,
+        title='Attack Type vs Root Cause',
+        text_auto=True,
+        labels={
+            'Attack_Type': 'Attack Type',
+            'Root_Cause': 'Root Cause',
+            'Count': 'Number of Vulnerabilities'
+        }
     )
 
-    # Layout and export
-    plt.tight_layout(pad=2.0)
+    # Refine layout
+    fig.update_layout(
+        barmode='stack',
+        title_font_size=18,
+        xaxis_tickangle=-30,
+        legend_title_text='Root Cause',
+        template='plotly_white',
+        margin=dict(l=40, r=40, t=60, b=40)
+    )
+
+    # Export to PNG image and return base64 string
     buf = BytesIO()
-    plt.savefig(buf, format='png', dpi=300)
-    plt.close()
+    fig.write_image(buf, format='png', width=1000, height=600, scale=3)  # Requires kaleido
     buf.seek(0)
-
     return base64.b64encode(buf.read()).decode('utf-8')
+
 
 
 def generate_risk_breakdown_chart(df):
     """
-    Generates a unified pie chart showing distribution of vulnerabilities across
-    Critical, High, Medium, and Low risk levels with VAPT styling.
+    Generates a Plotly pie chart showing distribution of vulnerabilities across
+    Critical, High, Medium, and Low risk levels with VAPT-style theming.
 
     Args:
         df (pd.DataFrame): DataFrame containing a 'Risk' column.
@@ -197,59 +210,55 @@ def generate_risk_breakdown_chart(df):
     Returns:
         str: Base64-encoded PNG image of the pie chart.
     """
-    # Apply the unified VAPT style
-    plt.style.use('static/vapt_style.mplstyle')  # Adjust path as needed
-
-    # Define risk levels and filter
     risks = ['Critical', 'High', 'Medium', 'Low']
     df = df[df['Risk'].isin(risks)]
     counts = df['Risk'].value_counts().reindex(risks, fill_value=0)
 
-    # Consistent color palette
     risk_colors = {
-       'Critical': '#b91c1c',  # Muted dark red
+        'Critical': '#b91c1c',  # Muted dark red
         'High': '#e11d48',      # Muted red
         'Medium': '#f59e0b',    # Muted orange
         'Low': '#60a5fa'        # Muted blue
     }
 
-    # Explode config to emphasize higher risk
-    explode = [0.08, 0.06, 0.03, 0.01]
+    labels = [f"{risk} ({counts[risk]})" for risk in risks]
+    values = counts.tolist()
+    colors = [risk_colors[risk] for risk in risks]
+    pull = [0.08, 0.06, 0.03, 0.01]  # Slice separation to mimic "explode"
 
-    # Create figure
-    fig, ax = plt.subplots(figsize=(10, 6))
+    fig = go.Figure(data=[go.Pie(
+        labels=labels,
+        values=values,
+        pull=pull,
+        marker=dict(colors=colors, line=dict(color='white', width=2)),
+        textinfo='label+percent',
+        textfont=dict(size=14, family="Arial", color="black"),
+        insidetextorientation='radial',
+        hole=0  # set to >0 for a donut chart
+    )])
 
-    wedges, texts, autotexts = ax.pie(
-        counts,
-        labels=[f"{risk} ({count})" for risk, count in counts.items()],
-        autopct='%1.1f%%',
-        startangle=140,
-        explode=explode,
-        shadow=False,
-        colors=[risk_colors[risk] for risk in counts.index],
-        wedgeprops={'edgecolor': 'white', 'linewidth': 2},
-        textprops={'weight': 'bold'} 
+    fig.update_layout(
+        title_text="Risk Level Distribution",
+        title_font_size=20,
+        margin=dict(t=60, b=20, l=20, r=20),
+        height=500,
+        showlegend=False
     )
-   
 
-    # Chart title
-    ax.set_title("Risk Level Distribution", pad=20)
-
-    # Adjust layout
-    plt.tight_layout(pad=2.0)
-
-    # Save to buffer and encode
+    # Export to Base64 PNG
     buf = BytesIO()
-    plt.savefig(buf, format='png', dpi=300)
-    plt.close()
+    fig.write_image(buf, format="png", scale=3)  # scale controls DPI-like quality
     buf.seek(0)
-
     return base64.b64encode(buf.read()).decode('utf-8')
 
 def generate_vulnerability_heatmap(df):
     """
-    Generates a VAPT-style heatmap showing the count of vulnerabilities across
-    risk levels per host, sorted by weighted severity score.
+    Processes vulnerability data and generates a VAPT-style heatmap
+    showing the count of vulnerabilities across risk levels per host,
+    sorted by weighted severity score.
+
+    Returns:
+        tuple: (cleaned DataFrame, base64-encoded PNG image string)
     """
 
     valid_risks = ['Critical', 'High', 'Medium', 'Low']
@@ -258,47 +267,49 @@ def generate_vulnerability_heatmap(df):
         print("Error: 'Risk' or 'Host' column missing for heatmap generation.")
         return df, None
 
+    # Clean and filter data
     df_clean = df[df['Risk'].isin(valid_risks)].dropna(subset=['Host']).copy()
     df_clean['Risk'] = pd.Categorical(df_clean['Risk'], categories=valid_risks, ordered=True)
 
     if df_clean.empty:
         return df_clean, None
 
+    # Create pivot table: Host as rows, Risk as columns
     pivot = df_clean.groupby(['Host', 'Risk'], observed=True).size().unstack(fill_value=0)
     pivot = pivot.reindex(columns=valid_risks, fill_value=0)
 
+    # Sort hosts by weighted severity
     severity_weights = pd.Series({'Critical': 4, 'High': 3, 'Medium': 2, 'Low': 1})
     weighted_scores = pivot.dot(severity_weights)
     pivot = pivot.loc[weighted_scores.sort_values(ascending=False).index]
 
-    # Apply style before plotting
+    # Apply VAPT style
     plt.style.use('static/vapt_style.mplstyle')
 
+    # Define red gradient colormap
     cmap = LinearSegmentedColormap.from_list(
         "custom_red",
         ['#ffffff', '#fee2e2', '#fecaca', '#ef4444', '#dc2626', '#991b1b'],
         N=100
     )
 
-    fig, ax = plt.subplots(figsize=(10, 6))
+    fig, ax = plt.subplots(figsize=(10, 6))  # Match sizing from process_port_data
 
     sns.heatmap(
         pivot,
-        annot=True,
+        annot=False,  # ❗️Turn off annotations for cleaner look
         fmt='d',
         cmap=cmap,
         linewidths=0.2,
         linecolor='#cccccc',
-        annot_kws={"weight": "bold", "fontsize": 9},  # Let size come from global style
         cbar_kws={"label": "Number of Vulnerabilities"},
         ax=ax
     )
 
-    ax.set_title("Risk Severity Heatmap", pad=20)     # No fontsize override
-    ax.set_xlabel("Risk Level")                        # Fontsize handled by mplstyle
+    ax.set_title("Risk Severity Heatmap", pad=20)
+    ax.set_xlabel("Risk Level")
     ax.set_ylabel("Host")
 
-    # Remove manual tick styling (handled by mplstyle)
     ax.tick_params(axis='x', rotation=0)
     ax.tick_params(axis='y')
 
@@ -312,28 +323,26 @@ def generate_vulnerability_heatmap(df):
     return df_clean, img_uri
 
 
+
+
 def process_os_enumeration(df_original_raw):
     """
-    Extracts OS identification data and generates a unified stacked bar chart
-    showing OS distribution per host using the VAPT chart style.
+    Generates a VAPT-style horizontal bar chart showing number of hosts per full OS name
+    using Plotly, styled consistently with the attack-root matrix chart.
 
     Args:
-        df_original_raw (pd.DataFrame): Raw scan data including OS identification entries.
+        df_original_raw (pd.DataFrame): Raw scan data including 'Name' and 'Plugin_Output'.
 
     Returns:
-        tuple: (processed DataFrame, base64 PNG string of chart)
+        tuple: (processed DataFrame, base64-encoded PNG image string)
     """
-    # Filter rows with 'OS Identification'
-    df_os = df_original_raw[df_original_raw['Name'].str.strip() == 'OS Identification'].copy()
-
-    # Apply VAPT chart style
-    plt.style.use('static/vapt_style.mplstyle')  # Adjust path if needed
-    
-    if 'Plugin_Output' not in df_os.columns:
-        print("Warning: 'Plugin_Output' column missing. Skipping OS enumeration chart.")
+    if df_original_raw.empty or 'Plugin_Output' not in df_original_raw.columns or 'Name' not in df_original_raw.columns:
         return pd.DataFrame(), None
 
-    # Extract OS name from plugin output
+    # Filter for OS Identification rows
+    df_os = df_original_raw[df_original_raw['Name'].str.strip() == 'OS Identification'].copy()
+
+    # Extract full OS name
     def extract_os(text):
         lines = str(text).splitlines()
         for line in lines:
@@ -343,50 +352,56 @@ def process_os_enumeration(df_original_raw):
                 return line.split("The remote host is running", 1)[1].strip()
         return None
 
-    df_os = df_os[['Host', 'Plugin_Output']].dropna(subset=['Plugin_Output'])
+    df_os['Full_OS'] = df_os['Plugin_Output'].apply(extract_os)
+    df_os = df_os.dropna(subset=['Full_OS'])
+
     if df_os.empty:
-        print("No valid OS data found.")
         return pd.DataFrame(), None
 
-    df_os['OS Name'] = df_os['Plugin_Output'].apply(extract_os)
-    df_os = df_os.dropna(subset=['OS Name'])[['Host', 'OS Name']]
-    if df_os.empty:
-        print("No OS names could be extracted.")
-        return pd.DataFrame(), None
+    # Count number of hosts per OS name
+    os_counts = df_os.groupby('Full_OS')['Host'].nunique().reset_index(name='Host_Count')
+    os_counts = os_counts.sort_values(by='Host_Count', ascending=True)
 
-    # Prepare for stacked bar chart
-    count_df = df_os.groupby(['Host', 'OS Name']).size().reset_index(name='Count')
-    pivot_df = count_df.pivot(index='Host', columns='OS Name', values='Count').fillna(0)
+    # Define custom color palette (same as attack-root matrix)
+    custom_colors = [
+        "#4e79a7", "#76b7b2", "#edc948", "#b07aa1", "#ff9da7",
+        "#9c755f", "#bab0ab", "#17becf", "#8c564b", "#b07aa1"
+    ]
 
-    if pivot_df.empty:
-        return df_os, None
-
-    fig, ax = plt.subplots(figsize=(10, 6))  # Dynamic height
-    pivot_df.plot(
-        kind='bar',
-        stacked=True,
-        ax=ax,
-        colormap='Set2',  # Balanced OS palette
-        edgecolor='black',
-        width=0.6
+    # Create Plotly horizontal bar chart
+    fig = px.bar(
+        os_counts,
+        x='Host_Count',
+        y='Full_OS',
+        orientation='h',
+        color='Full_OS',
+        color_discrete_sequence=custom_colors,
+        text='Host_Count',
+        title='Detected Operating Systems by Host Count',
+        labels={'Full_OS': 'Detected OS', 'Host_Count': 'Number of Hosts'}
     )
 
-    ax.set_title("Operating System Distribution by Host", pad=20)
-    ax.set_xlabel("Host Address")
-    ax.set_ylabel("OS Detection Count")
-    ax.set_xticklabels(ax.get_xticklabels(), rotation=30, ha='right', fontsize=9)
-    ax.grid(axis='y', linestyle='--', linewidth=0.5, alpha=0.5)
-    ax.legend(title="OS Name", bbox_to_anchor=(1.02, 1), loc='upper left', fontsize=9, title_fontsize=10)
+    # Update layout to match attack-root chart styling
+    fig.update_layout(
+        barmode='stack',
+        title_font_size=18,
+        xaxis_title='Number of Hosts',
+        yaxis_title='Detected OS (Full Version)',
+        xaxis_tickangle=0,
+        template='plotly_white',
+        showlegend=False,
+        margin=dict(l=250, r=40, t=60, b=40)
+    )
 
-    plt.tight_layout(pad=2.0)
+    fig.update_traces(textposition='outside', cliponaxis=False)
 
+    # Export to high-res PNG using kaleido
     buf = BytesIO()
-    plt.savefig(buf, format='png', dpi=300, bbox_inches='tight')
-    plt.close()
+    fig.write_image(buf, format='png', width=1000, height=600, scale=3)
     buf.seek(0)
-    img_uri = base64.b64encode(buf.read()).decode('utf-8')
+    img_base64 = base64.b64encode(buf.read()).decode('utf-8')
 
-    return df_os, img_uri
+    return df_os[['Host', 'Full_OS']], img_base64
 
 def process_port_data(df_raw_ports_file):
     """
@@ -452,7 +467,7 @@ def process_port_data(df_raw_ports_file):
     #ax.set_xlim(-0.1, len(heatmap_df.columns) -0.5)
     # Unified label formatting
     ax.set_aspect('auto')  # prevents stretching
-    #ax.set_title("Port Enumeration Heatmap", weight='bold', pad=10)
+    ax.set_title("Port Enumeration Heatmap", weight='bold', pad=10)
     ax.set_xlabel("Host IP", weight='bold', fontsize=8)
     ax.set_ylabel("Port Number", weight='bold', fontsize=8)
     ax.set_xticklabels(ax.get_xticklabels(), rotation=45, fontsize=6)
