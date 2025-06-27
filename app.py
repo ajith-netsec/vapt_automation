@@ -1042,46 +1042,77 @@ def download_summary_word(company, download_id):
     if not summary_data:
         summary_data = memory_store.get(download_id, {}).get("summary_table")
 
-    # Fallback if not found in memory_store
     if not summary_data:
         return "Summary data not found. Please regenerate the dashboard.", 404
 
-    # Recreate DataFrame
     summary_df = pd.DataFrame(summary_data)
-
     doc = Document()
     doc.add_heading(f'{company} - Risk Summary by Host', level=1)
 
     if summary_df.empty:
         doc.add_paragraph("No summary data available.")
     else:
-        # Define display columns
-        columns = summary_df.columns.tolist()
-
-        table = doc.add_table(rows=1, cols=len(columns))
+        table = doc.add_table(rows=2, cols=9)
         table.alignment = WD_TABLE_ALIGNMENT.LEFT
         table.style = 'Table Grid'
 
-        # Header Row
-        hdr_cells = table.rows[0].cells
-        for i, col in enumerate(columns):
-            hdr_cells[i].text = col
-            for para in hdr_cells[i].paragraphs:
+        first_row = table.rows[0].cells
+        second_row = table.rows[1].cells
+
+        # Merge and set "Host" header
+        first_row[0].text = "Host"
+        first_row[0].merge(second_row[0])
+
+        # Risk categories and colors
+        risk_categories = ['Critical', 'High', 'Medium', 'Low']
+        risk_colors = {
+            'Critical': RGBColor(192, 0, 0),    # Dark Red
+            'High': RGBColor(255, 0, 0),        # Bright Red
+            'Medium': RGBColor(237, 125, 49),   # Orange
+            'Low': RGBColor(47, 84, 150)        # Dark Blue
+        }
+
+        col_idx = 1
+        for risk in risk_categories:
+            # Merge header cells for each risk category
+            merged_cell = first_row[col_idx]
+            merged_cell.text = risk
+            merged_cell.merge(first_row[col_idx + 1])
+
+            # Style merged top cell
+            for para in merged_cell.paragraphs:
                 para.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 for run in para.runs:
                     run.font.name = 'Cambria'
                     run.font.size = Pt(12)
                     run.bold = True
-            shading_elm = OxmlElement('w:shd')
-            shading_elm.set(qn('w:fill'), "EDEDED")
-            hdr_cells[i]._tc.get_or_add_tcPr().append(shading_elm)
+                    run.font.color.rgb = risk_colors[risk]
+            shading = OxmlElement('w:shd')
+            shading.set(qn('w:fill'), "EDEDED")
+            merged_cell._tc.get_or_add_tcPr().append(shading)
 
-        # Data Rows
+            # Add subheaders
+            second_row[col_idx].text = "Initial"
+            second_row[col_idx + 1].text = "Final"
+            col_idx += 2
+
+        # Style all subheaders
+        for cell in second_row[1:]:
+            for para in cell.paragraphs:
+                para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                for run in para.runs:
+                    run.font.name = 'Cambria'
+                    run.font.size = Pt(11)
+                    run.bold = True
+            shading = OxmlElement('w:shd')
+            shading.set(qn('w:fill'), "EDEDED")
+            cell._tc.get_or_add_tcPr().append(shading)
+
+        # Add data rows
         for _, row in summary_df.iterrows():
             cells = table.add_row().cells
-            for i, col in enumerate(columns):
-                value = row[col]
-                cells[i].text = str(value)
+            for i, col in enumerate(summary_df.columns):
+                cells[i].text = str(row[col])
                 for para in cells[i].paragraphs:
                     para.alignment = WD_ALIGN_PARAGRAPH.CENTER if i > 0 else WD_ALIGN_PARAGRAPH.LEFT
                     for run in para.runs:
@@ -1089,7 +1120,6 @@ def download_summary_word(company, download_id):
                         run.font.size = Pt(11)
 
     doc.add_paragraph("")  # spacing
-
     stream = BytesIO()
     doc.save(stream)
     stream.seek(0)
