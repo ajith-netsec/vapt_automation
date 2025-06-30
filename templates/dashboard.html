@@ -5,196 +5,172 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
     <style>
-    body {
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        margin: 0;
-        padding: 0;
-        background-color: #f5f5f5;
-        color: #333;
-    }
-
-    .container {
-        max-width: 1400px;
-        margin: 0 auto;
-        padding: 30px 20px;
-    }
-
-    .header {
-        text-align: center;
-        margin-bottom: 40px;
-        padding-bottom: 20px;
-        border-bottom: 2px solid #ddd;
-    }
-
-    .header h1 {
-        font-size: 28px;
-        margin-bottom: 8px;
-        font-weight: bold;
-    }
-
-    .graphs-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 30px;
-        margin-bottom: 40px;
-    }
-
-    .graph-column {
-        flex: 1;
-        min-width: 320px;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .visualization {
-        background: white;
-        padding: 25px;
-        border-radius: 10px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .visualization.full-width {
-        margin-top: 40px;
-        margin-bottom: 60px;
-        overflow-x: auto;
-        max-width: 5000px;
-        margin-left: auto;
-        margin-right: auto;
-    }
-
-    .graph-container {
-        text-align: center;
-        position: relative;
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .graph-title {
-        font-size: 18px;
-        font-weight: bold;
-        text-align: left;
-        margin-bottom: 25px;
-        border-bottom: 1px solid #ddd;
-        padding-bottom: 12px;
-    }
-
-    .graph-content {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        align-items: center;
-        padding: 10px 0;
-        max-height: unset;
-        overflow-y: unset;
-    }
-
-    .graph-content img {
-        max-width: 90%;
-        max-height: 500px;
-        height: auto;
-        display: block;
-        margin: 0 auto 20px;
-        object-fit: contain;
-    }
-
-    .download-btn {
-        margin-top: auto;
-        padding: 10px 20px;
-        font-size: 14px;
-        background-color: #2563eb;
-        color: white;
-        border: none;
-        border-radius: 6px;
-        cursor: pointer;
-        width: 100%;
-        max-width: 200px;
-    }
-
-    .download-btn:hover {
-        background-color: #1d4ed8;
-    }
-
-    .table-container {
-        overflow-x: auto;
-    }
-
-    table {
-        width: 100%;
-        border-collapse: collapse;
-        background: white;
-        margin-top: 20px;
-        font-size: 14px;
-    }
-
-    th, td {
-        padding: 12px 15px;
-        border-bottom: 1px solid #ddd;
-        text-align: left;
-    }
-
-    th {
-        background-color: #f8f9fa;
-        font-weight: bold;
-    }
-
-    tr:hover {
-        background-color: #f1f1f1;
-    }
-
-    .no-data-message {
-        text-align: center;
-        padding: 20px;
-        color: #777;
-        font-style: italic;
-    }
-
-    .graph-wrapper {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-    }
-
-    .large-graph img {
-        max-width: 100%;
-        max-height: none;
-    }
-
-    .large-graph-container {
-        max-width: 100% !important;
-    }
-    @media (max-width: 768px) {
-        .graphs-row {
-            flex-direction: column;
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+            color: #333;
         }
 
-        .graph-column {
-            width: 100%;
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            font-weight: bold;
         }
 
         .visualization {
-            margin-bottom: 30px;
-        }
-    }
-
-    @media (min-width: 769px) and (max-width: 1200px) {
-        .graph-column {
-            flex: 1 1 48%;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            margin-bottom: 40px;
         }
 
         .visualization.full-width {
-            max-width: 95%;
+            overflow-x: auto;
+            max-width: 100%;
         }
-    }
 
-   
+        .graph-container {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+        }
 
-</style>
+        .graph-title {
+            font-size: 18px;
+            font-weight: bold;
+            text-align: left;
+            margin-bottom: 25px;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 12px;
+        }
 
+        .graph-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+        }
+
+        .graph-content img {
+            max-width: 90%;
+            max-height: 500px;
+            height: auto;
+            object-fit: contain;
+            margin-bottom: 20px;
+        }
+
+        .download-btn {
+            margin-top: auto;
+            padding: 10px 20px;
+            font-size: 14px;
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            max-width: 200px;
+        }
+
+        .download-btn:hover {
+            background-color: #1d4ed8;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+
+        .no-data-message {
+            text-align: center;
+            padding: 20px;
+            color: #777;
+            font-style: italic;
+        }
+
+        .hide-when-screenshot {
+            display: none !important;
+        }
+
+        .button-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 30px;
+}
+
+.download-btn {
+    padding: 10px 20px;
+    font-size: 14px;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    min-width: 200px;
+}
+
+.download-btn.blue { background-color: #2563eb; }
+.download-btn.blue:hover { background-color: #1d4ed8; }
+
+.download-btn.teal { background-color: #17a2b8; }
+.download-btn.teal:hover { background-color: #138496; }
+
+.download-btn.purple { background-color: #6f42c1; }
+.download-btn.purple:hover { background-color: #5a32a3; }
+
+.download-btn.green { background-color: #198754; }
+.download-btn.green:hover { background-color: #146c43; }
+
+
+        @media (max-width: 768px) {
+            .visualization {
+                margin-bottom: 30px;
+            }
+        }
+    </style>
 </head>
 <body>
 <div class="container">
@@ -202,52 +178,31 @@
         <h1>VAPT Assessment Report - {{ company }}</h1>
     </div>
 
-        <div class="graphs-row">
-            <div class="graph-column">
-                <div class="visualization">
-                    <div class="graph-container" id="risk-chart">
-                        <div class="graph-title">Risk Level Distribution</div>
-                        <div class="graph-content">
-                            {% if risk_breakdown_uri %}
-                                <img src="data:image/png;base64,{{ risk_breakdown_uri }}" alt="Risk Breakdown">
-                                <button class="download-btn" onclick="downloadImage('risk-chart', 'risk_distribution')">Download Chart</button>
-                            {% else %}
-                                <p class="no-data-message">No risk breakdown data available.</p>
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-        </div>
-
+    <!-- Dynamic Graph Sections -->
+    {% for section in [
+        ('risk-chart', 'Risk Level Distribution', risk_breakdown_uri, 'risk_distribution'),
+        ('attack-chart', 'Attack Type Distribution', attack_type_uri, 'attack_type_distribution'),
+        ('heatmap-chart', 'Risk Severity Heatmap', heatmap_uri, 'heatmap_distribution'),
+        ('attack-root-chart', 'Attack Type vs Root Cause', attack_root_uri, 'attack_vs_root'),
+        ('os-enumeration-chart', 'Operating System Enumeration', os_enumeration_uri, 'os_enumeration'),
+        ('port-enumeration-chart', 'Port Enumeration Heatmap', port_enumeration_uri, 'port_enumeration_heatmap'),
+        ('service-distribution-chart', 'Service Detection Breakdown', service_distribution_uri, 'service_detection')
+    ] %}
         <div class="visualization full-width">
-            <div class="graph-container" id="heatmap-chart">
-                <div class="graph-title">Risk Severity Heatmap</div>
+            <div class="graph-container" id="{{ section[0] }}">
+                <div class="graph-title">{{ section[1] }}</div>
                 <div class="graph-content">
-                    {% if heatmap_uri %}
-                        <img src="data:image/png;base64,{{ heatmap_uri }}" alt="Vulnerability Heatmap">
-                        <button class="download-btn" onclick="downloadImage('heatmap-chart', 'heatmap_distribution')">Download Chart</button>
+                    {% if section[2] %}
+                        <img src="data:image/png;base64,{{ section[2] }}" alt="{{ section[1] }}">
+                        <button class="download-btn" onclick="downloadImage('{{ section[0] }}', '{{ section[3] }}')">Download Chart</button>
                     {% else %}
-                        <p class="no-data-message">No heatmap data available.</p>
+                        <p class="no-data-message">No data available for this chart.</p>
                     {% endif %}
                 </div>
             </div>
         </div>
+    {% endfor %}
 
-        <div class="visualization full-width">
-            <div class="graph-container" id="attack-root-chart">
-                <div class="graph-title">Attack Type vs Root Cause</div>
-                <div class="graph-content">
-                    {% if attack_root_uri %}
-                        <img src="data:image/png;base64,{{ attack_root_uri }}" alt="Attack vs Root Chart">
-                        <button class="download-btn" onclick="downloadImage('attack-root-chart', 'attack_vs_root')">Download Chart</button>
-                    {% else %}
-                        <p class="no-data-message">No attack/root data available.</p>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
     <!-- Risk Summary Table -->
     <div class="visualization full-width">
         <div class="graph-title">Risk Summary by Host</div>
@@ -286,65 +241,31 @@
         </div>
     </div>
 
-    <!-- Graphs -->
-    {% for section in [
-        ('risk-chart', 'Risk Level Distribution', risk_breakdown_uri, 'risk_distribution'),
-        ('attack-chart', 'Attack Type Distribution', attack_type_uri, 'attack_type_distribution'),
-        ('heatmap-chart', 'Risk Severity Heatmap', heatmap_uri, 'heatmap_distribution'),
-        ('attack-root-chart', 'Attack Type vs Root Cause', attack_root_uri, 'attack_vs_root'),
-        ('os-enumeration-chart', 'Operating System Enumeration', os_enumeration_uri, 'os_enumeration'),
-        ('port-enumeration-chart', 'Port Enumeration Heatmap', port_enumeration_uri, 'port_enumeration_heatmap')
-    ] %}
-        <div class="visualization full-width">
-            <div class="graph-container" id="{{ section[0] }}">
-                <div class="graph-title">{{ section[1] }}</div>
-                <div class="graph-content">
-                    {% if section[2] %}
-                        <img src="data:image/png;base64,{{ section[2] }}" alt="{{ section[1] }}">
-                        <button class="download-btn" onclick="downloadImage('{{ section[0] }}', '{{ section[3] }}')">Download Chart</button>
-                    {% else %}
-                        <p class="no-data-message">No data available for this chart.</p>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-    {% endfor %}
-
     <!-- Download Buttons -->
     <div class="visualization">
-        <div style="text-align: center; margin-top: 30px;">
-            <a href="{{ url_for('download_excel', report_type='vuln', company=company, download_id=download_id) }}" class="download-btn" style="display: inline-block; width: 180px; margin: 10px;">Download Vulnerability Excel</a>
-            <a href="{{ url_for('download_word', report_type='vuln', company=company, download_id=download_id) }}" class="download-btn" style="display: inline-block; width: 180px; margin: 10px; background-color: #007bff;">Download Vulnerability Word</a>
-        </div>
-        <div style="text-align: center; margin-top: 20px;">
-            <a href="{{ url_for('download_word', report_type='os_enum', company=company, download_id=download_id) }}" class="download-btn" style="display: inline-block; width: 180px; margin: 10px; background-color: #17a2b8;">Download OS Enum Word</a>
-            <a href="{{ url_for('download_word', report_type='port_enum', company=company, download_id=download_id) }}" class="download-btn" style="display: inline-block; width: 180px; margin: 10px; background-color: #6f42c1;">Download Port Enum Word</a>
-        </div>
-        <div style="text-align: center; margin-top: 10px;">
-            <a href="{{ url_for('download_summary_word', company=company, download_id=download_id) }}" class="download-btn" style="background-color:#198754;">Download Summary (Word)</a>
-        </div>
+    <div class="button-wrapper">
+        <a href="{{ url_for('download_excel', report_type='vuln', company=company, download_id=download_id) }}" class="download-btn blue">Download Vulnerability Excel</a>
+        <a href="{{ url_for('download_word', report_type='vuln', company=company, download_id=download_id) }}" class="download-btn blue">Download Vulnerability Word</a>
+        <a href="{{ url_for('download_word', report_type='os_enum', company=company, download_id=download_id) }}" class="download-btn teal">Download OS Enum Word</a>
+        <a href="{{ url_for('download_word', report_type='port_enum', company=company, download_id=download_id) }}" class="download-btn purple">Download Port Enum Word</a>
+        <a href="{{ url_for('download_summary_word', company=company, download_id=download_id) }}" class="download-btn green">Download Summary (Word)</a>
     </div>
 </div>
+
 
 <script>
 function downloadImage(containerId, filename) {
     const container = document.getElementById(containerId);
     const buttons = container.querySelectorAll('.download-btn');
-
-    // Hide buttons before capture
     buttons.forEach(btn => btn.classList.add('hide-when-screenshot'));
-
     html2canvas(container).then(canvas => {
         const link = document.createElement('a');
         link.download = filename + ".png";
         link.href = canvas.toDataURL("image/png");
         link.click();
-
-        // Show buttons again after capture
         buttons.forEach(btn => btn.classList.remove('hide-when-screenshot'));
     });
 }
 </script>
-
 </body>
 </html>
