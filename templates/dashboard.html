@@ -197,10 +197,10 @@
 
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>VAPT Assessment Report - {{ company }}</h1>
-        </div>
+<div class="container">
+    <div class="header">
+        <h1>VAPT Assessment Report - {{ company }}</h1>
+    </div>
 
         <div class="graphs-row">
             <div class="graph-column">
@@ -248,48 +248,103 @@
                 </div>
             </div>
         </div>
+    <!-- Risk Summary Table -->
+    <div class="visualization full-width">
+        <div class="graph-title">Risk Summary by Host</div>
+        <div class="table-container">
+            {% if summary_table %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th rowspan="2">Target Host Address</th>
+                            {% for risk in ['Critical', 'High', 'Medium', 'Low'] %}
+                                <th colspan="2">{{ risk }}</th>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            {% for _ in ['Critical', 'High', 'Medium', 'Low'] %}
+                                <th>Initial</th>
+                                <th>Final</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in summary_table %}
+                            <tr>
+                                <td>{{ row['Host'] }}</td>
+                                {% for risk in ['Critical', 'High', 'Medium', 'Low'] %}
+                                    <td>{{ row[risk + '_Initial'] }}</td>
+                                    <td>{{ row[risk + '_Final'] }}</td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="no-data-message">No summary data available.</p>
+            {% endif %}
+        </div>
+    </div>
 
+    <!-- Graphs -->
+    {% for section in [
+        ('risk-chart', 'Risk Level Distribution', risk_breakdown_uri, 'risk_distribution'),
+        ('attack-chart', 'Attack Type Distribution', attack_type_uri, 'attack_type_distribution'),
+        ('heatmap-chart', 'Risk Severity Heatmap', heatmap_uri, 'heatmap_distribution'),
+        ('attack-root-chart', 'Attack Type vs Root Cause', attack_root_uri, 'attack_vs_root'),
+        ('os-enumeration-chart', 'Operating System Enumeration', os_enumeration_uri, 'os_enumeration'),
+        ('port-enumeration-chart', 'Port Enumeration Heatmap', port_enumeration_uri, 'port_enumeration_heatmap')
+    ] %}
         <div class="visualization full-width">
-            <div class="graph-container" id="os-enumeration-chart">
-                <div class="graph-title">Operating System Enumeration</div>
+            <div class="graph-container" id="{{ section[0] }}">
+                <div class="graph-title">{{ section[1] }}</div>
                 <div class="graph-content">
-                    {% if os_enumeration_uri %}
-                        <img src="data:image/png;base64,{{ os_enumeration_uri }}" alt="Operating System Enumeration Graph">
-                        <button class="download-btn" onclick="downloadImage('os-enumeration-chart', 'os_enumeration')">Download Chart</button>
+                    {% if section[2] %}
+                        <img src="data:image/png;base64,{{ section[2] }}" alt="{{ section[1] }}">
+                        <button class="download-btn" onclick="downloadImage('{{ section[0] }}', '{{ section[3] }}')">Download Chart</button>
                     {% else %}
-                        <p class="no-data-message">No OS enumeration data available to generate a graph.</p>
+                        <p class="no-data-message">No data available for this chart.</p>
                     {% endif %}
                 </div>
             </div>
         </div>
+    {% endfor %}
 
-        <div class="visualization full-width large-graph-container">
-            <div class="graph-container" id="port-enumeration-chart">
-                <div class="graph-title">Port Enumeration Heatmap</div>
-                    <div class="graph-content large-graph">
-                        {% if port_enumeration_uri %}
-                            <img src="data:image/png;base64,{{ port_enumeration_uri }}" alt="Port Enumeration Heatmap">
-                            <button class="download-btn" onclick="downloadImage('port-enumeration-chart', 'port_enumeration_heatmap')">Download Chart</button>
-                        {% else %}
-                            <p class="no-data-message">No port enumeration data available to generate a heatmap.</p>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
+    <!-- Download Buttons -->
+    <div class="visualization">
+        <div style="text-align: center; margin-top: 30px;">
+            <a href="{{ url_for('download_excel', report_type='vuln', company=company, download_id=download_id) }}" class="download-btn" style="display: inline-block; width: 180px; margin: 10px;">Download Vulnerability Excel</a>
+            <a href="{{ url_for('download_word', report_type='vuln', company=company, download_id=download_id) }}" class="download-btn" style="display: inline-block; width: 180px; margin: 10px; background-color: #007bff;">Download Vulnerability Word</a>
         </div>
-
+        <div style="text-align: center; margin-top: 20px;">
+            <a href="{{ url_for('download_word', report_type='os_enum', company=company, download_id=download_id) }}" class="download-btn" style="display: inline-block; width: 180px; margin: 10px; background-color: #17a2b8;">Download OS Enum Word</a>
+            <a href="{{ url_for('download_word', report_type='port_enum', company=company, download_id=download_id) }}" class="download-btn" style="display: inline-block; width: 180px; margin: 10px; background-color: #6f42c1;">Download Port Enum Word</a>
         </div>
+        <div style="text-align: center; margin-top: 10px;">
+            <a href="{{ url_for('download_summary_word', company=company, download_id=download_id) }}" class="download-btn" style="background-color:#198754;">Download Summary (Word)</a>
+        </div>
+    </div>
+</div>
 
-    <script>
-        function downloadImage(containerId, filename) {
-            const container = document.getElementById(containerId);
-            html2canvas(container).then(canvas => {
-                const link = document.createElement('a');
-                link.download = filename + ".png";
-                link.href = canvas.toDataURL("image/png");
-                link.click();
-            });
-        }
-    </script>
+<script>
+function downloadImage(containerId, filename) {
+    const container = document.getElementById(containerId);
+    const buttons = container.querySelectorAll('.download-btn');
+
+    // Hide buttons before capture
+    buttons.forEach(btn => btn.classList.add('hide-when-screenshot'));
+
+    html2canvas(container).then(canvas => {
+        const link = document.createElement('a');
+        link.download = filename + ".png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+
+        // Show buttons again after capture
+        buttons.forEach(btn => btn.classList.remove('hide-when-screenshot'));
+    });
+}
+</script>
+
 </body>
 </html>

@@ -486,6 +486,44 @@ def process_port_data(df_raw_ports_file):
     img_uri = base64.b64encode(buf.read()).decode('utf-8')
     return df_clean, img_uri
 
+def generate_summary_table(df, all_hosts):
+    """
+    Generates a vulnerability summary table including all provided hosts,
+    even if they have zero vulnerabilities. All 'Final' columns are set to 0.
+    
+    Args:
+        df (pd.DataFrame): Cleaned vulnerability data with 'Host' and 'Risk'.
+        all_hosts (list): List of all scanned IPs (including clean ones).
+    
+    Returns:
+        pd.DataFrame: Summary table.
+    """
+    risks = ['Critical', 'High', 'Medium', 'Low']
+    summary_rows = []
+
+    for host in all_hosts:
+        row = {'Host': host}
+        host_data = df[df['Host'] == host]
+
+        for risk in risks:
+            count = host_data[host_data['Risk'] == risk].shape[0]
+            row[f'{risk}_Initial'] = count
+            row[f'{risk}_Final'] = 0  # Always zero
+
+        summary_rows.append(row)
+
+    summary_df = pd.DataFrame(summary_rows)
+
+    # Add Grand Total row
+    total_row = {'Host': 'Grand Total'}
+    for risk in risks:
+        total_row[f'{risk}_Initial'] = summary_df[f'{risk}_Initial'].sum()
+        total_row[f'{risk}_Final'] = 0
+
+    summary_df = pd.concat([summary_df, pd.DataFrame([total_row])], ignore_index=True)
+    return summary_df
+
+
 def process_risk_data(df_raw, vapt_type):
     """
     Orchestrates the processing of vulnerability data for risk analysis.
@@ -585,6 +623,9 @@ def generate_dashboard():
     company = request.form.get('company', '').strip() # Company name entered by user
     vapt_type = request.form.get('vapt_type', '').strip().lower() # Type of VAPT (internal/external)
 
+    
+
+
     # Basic input validation: ensure all required fields/files are provided
     if not vuln_file or not company or not port_file:
         return "Missing input: Please provide both the vulnerability file, port file, and company name.", 400
@@ -610,6 +651,10 @@ def generate_dashboard():
     # you would add specific renames here. E.g.:
     # df_raw_port = df_raw_port.rename(columns={"Service_Port": "Port_Number"})
 
+    # Get all unique hosts from vulnerability and port files
+    all_hosts = sorted(set(df_raw_vuln['Host'].dropna().unique()).union(
+                   set(df_raw_port['Host'].dropna().unique())))
+
     # --- Data Processing for Dashboard Components ---
     # 2. Process Vulnerability Risk Data:
     # This function handles all filtering, classification, and generates the risk-related charts.
@@ -626,13 +671,20 @@ def generate_dashboard():
     # It uses the dedicated raw port DataFrame.
     df_ports_processed, port_enumeration_uri = process_port_data(df_raw_port)
 
+    summary_df = generate_summary_table(df_cleaned_for_display, all_hosts)
+    summary_table = summary_df.to_dict(orient='records')
+    memory_store[download_id] = {  # ensure the base key exists
+    'summary_table': summary_table
+}
+
     # --- Store Processed Data for Downloads ---
     # Store the results in the global in-memory store using the unique download_id.
     # This allows download routes to retrieve the specific data for this dashboard session.
     memory_store[download_id] = {
         'vuln': df_cleaned_for_display, # Data for detailed vulnerability table and reports
         'os_enum': df_os_enumerated,     # Data for OS enumeration report
-        'port_enum': df_ports_processed  # Data for Port enumeration report
+        'port_enum': df_ports_processed,  # Data for Port enumeration report
+        'summary_table': summary_table
     }
     
     # --- Prepare Summary Counts for Dashboard Display ---
@@ -657,7 +709,8 @@ def generate_dashboard():
         high_count=high_count,                               # Count of high vulnerabilities
         medium_count=medium_count,                           # Count of medium vulnerabilities
         low_count=low_count,                                 # Count of low vulnerabilities
-        download_id=download_id                              # Unique ID for linking downloads
+        download_id=download_id,                            # Unique ID for linking downloads
+        summary_table=summary_table            # Summary table data for download
     )
 
 @app.route('/download-excel/<report_type>/<company>/<download_id>')
@@ -990,6 +1043,101 @@ def download_word(report_type, company, download_id):
         as_attachment=True, # Forces browser to download as an attachment
         download_name=f"{company}_{report_type}_report.docx", # Suggested filename for download
         mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document' # MIME type for Word files
+    )
+
+@app.route('/download-summary-word/<company>/<download_id>')
+def download_summary_word(company, download_id):
+    summary_data = request.args.get("summary_table")
+    if not summary_data:
+        summary_data = memory_store.get(download_id, {}).get("summary_table")
+
+    if not summary_data:
+        return "Summary data not found. Please regenerate the dashboard.", 404
+
+    summary_df = pd.DataFrame(summary_data)
+    doc = Document()
+    doc.add_heading(f'{company} - Risk Summary by Host', level=1)
+
+    if summary_df.empty:
+        doc.add_paragraph("No summary data available.")
+    else:
+        table = doc.add_table(rows=2, cols=9)
+        table.alignment = WD_TABLE_ALIGNMENT.LEFT
+        table.style = 'Table Grid'
+
+        first_row = table.rows[0].cells
+        second_row = table.rows[1].cells
+
+        # Merge and set "Host" header
+        first_row[0].text = "Host"
+        first_row[0].merge(second_row[0])
+
+        # Risk categories and colors
+        risk_categories = ['Critical', 'High', 'Medium', 'Low']
+        risk_colors = {
+            'Critical': RGBColor(192, 0, 0),    # Dark Red
+            'High': RGBColor(255, 0, 0),        # Bright Red
+            'Medium': RGBColor(237, 125, 49),   # Orange
+            'Low': RGBColor(47, 84, 150)        # Dark Blue
+        }
+
+        col_idx = 1
+        for risk in risk_categories:
+            # Merge header cells for each risk category
+            merged_cell = first_row[col_idx]
+            merged_cell.text = risk
+            merged_cell.merge(first_row[col_idx + 1])
+
+            # Style merged top cell
+            for para in merged_cell.paragraphs:
+                para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                for run in para.runs:
+                    run.font.name = 'Cambria'
+                    run.font.size = Pt(12)
+                    run.bold = True
+                    run.font.color.rgb = risk_colors[risk]
+            shading = OxmlElement('w:shd')
+            shading.set(qn('w:fill'), "EDEDED")
+            merged_cell._tc.get_or_add_tcPr().append(shading)
+
+            # Add subheaders
+            second_row[col_idx].text = "Initial"
+            second_row[col_idx + 1].text = "Final"
+            col_idx += 2
+
+        # Style all subheaders
+        for cell in second_row[1:]:
+            for para in cell.paragraphs:
+                para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                for run in para.runs:
+                    run.font.name = 'Cambria'
+                    run.font.size = Pt(11)
+                    run.bold = True
+            shading = OxmlElement('w:shd')
+            shading.set(qn('w:fill'), "EDEDED")
+            cell._tc.get_or_add_tcPr().append(shading)
+
+        # Add data rows
+        for _, row in summary_df.iterrows():
+            cells = table.add_row().cells
+            for i, col in enumerate(summary_df.columns):
+                cells[i].text = str(row[col])
+                for para in cells[i].paragraphs:
+                    para.alignment = WD_ALIGN_PARAGRAPH.CENTER if i > 0 else WD_ALIGN_PARAGRAPH.LEFT
+                    for run in para.runs:
+                        run.font.name = 'Cambria'
+                        run.font.size = Pt(11)
+
+    doc.add_paragraph("")  # spacing
+    stream = BytesIO()
+    doc.save(stream)
+    stream.seek(0)
+
+    return send_file(
+        stream,
+        as_attachment=True,
+        download_name=f"{company}_risk_summary.docx",
+        mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     )
 
 if __name__ == '__main__':
