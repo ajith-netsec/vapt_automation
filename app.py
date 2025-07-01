@@ -561,6 +561,74 @@ def process_risk_data(df_raw, vapt_type):
     # Return the fully processed DataFrame and all generated graph URIs
     return df_cleaned, risk_breakdown_uri, attack_root_uri, heatmap_uri
 
+def generate_service_graph(df):
+    """
+    Generates a static Plotly bar chart showing detected services per host,
+    colored by service type (e.g., all SSH = same color across hosts).
+
+    Args:
+        df (pd.DataFrame): DataFrame with ['host', 'port', 'protocol', 'plugin_output'].
+
+    Returns:
+        str: Base64-encoded PNG image of the chart.
+    """
+    
+    df = df.copy()
+    df = df.dropna(subset=['host', 'port', 'protocol', 'plugin_output'])
+
+    if df.empty:
+        return None
+
+    # Extract service name from plugin_output
+    df['service_name'] = df['plugin_output'].str.extract(
+        r'(?i)\b(?:an|a)\s+([\w\-\.]+)\s+server')[0].fillna('Unknown').str.upper()
+
+    # Create readable service label for bar annotation
+    df['Service_Label'] = df['port'].astype(str) + "/" + df['protocol']
+
+    # Group by host and service (but keep label for annotation)
+    df_grouped = df.groupby(['host', 'service_name', 'Service_Label']).size().reset_index(name='Count')
+
+    # Sort hosts by total service count
+    host_order = df_grouped.groupby('host')['Count'].sum().sort_values(ascending=False).index
+    df_grouped['host'] = pd.Categorical(df_grouped['host'], categories=host_order, ordered=True)
+
+    # Plot with service_name as color group
+    fig = px.bar(
+        df_grouped,
+        x='host',
+        y='Count',
+        color='service_name',  # group color by service name (SSH, WEB, etc.)
+        text='Service_Label',
+        title='Detected Services by Host',
+        labels={'Count': 'Number of Services'},
+        color_discrete_sequence=px.colors.qualitative.Pastel  # or Plotly/Set2/etc.
+    )
+
+    fig.update_traces(
+        textposition='inside',
+        textfont=dict(size=11, color='black'),
+        insidetextanchor='start'
+    )
+
+    fig.update_layout(
+        barmode='stack',
+        title_font_size=18,
+        xaxis_title='Host IP',
+        yaxis_title='Service Count',
+        legend_title='Service Type',
+        template='plotly_white',
+        margin=dict(l=40, r=40, t=60, b=40),
+        height=500
+    )
+
+    # Export as static PNG base64
+    buf = BytesIO()
+    fig.write_image(buf, format="png", scale=3)
+    buf.seek(0)
+    return base64.b64encode(buf.read()).decode('utf-8')
+
+
 @app.route('/')
 def index():
     """
@@ -632,8 +700,25 @@ def generate_dashboard():
     summary_df = generate_summary_table(df_cleaned_for_display, all_hosts)
     summary_table = summary_df.to_dict(orient='records')
     memory_store[download_id] = {  # ensure the base key exists
-    'summary_table': summary_table
-}
+    'summary_table': summary_table}
+
+    vuln_file.seek(0)
+    df_service = pd.read_csv(vuln_file)
+    df_service.columns = df_service.columns.str.strip().str.replace(" ", "_").str.lower()
+
+    # Filter for Service Detection
+    df_service = df_service[df_service['name'] == 'Service Detection']
+
+    # Select only the columns (use lowercase!)
+    df_service = df_service[['host', 'port', 'protocol', 'plugin_output']]
+
+    # Drop rows with missing fields
+    df_service = df_service.dropna(subset=['host', 'port', 'protocol', 'plugin_output'])
+
+    # Now pass to graph function
+    service_graph_uri = generate_service_graph(df_service)
+
+
 
     # --- Store Processed Data for Downloads ---
     # Store the results in the global in-memory store using the unique download_id.
@@ -660,6 +745,7 @@ def generate_dashboard():
         attack_root_uri=attack_root_uri,
         os_enumeration_uri=os_enumeration_uri,
         port_enumeration_uri=port_enumeration_uri,
+        service_graph_uri=service_graph_uri,
         column_names=df_cleaned_for_display.columns.tolist(), # Column headers for the detailed findings table
         row_data=df_cleaned_for_display.values.tolist(),     # Row data for the detailed findings table
         company=company,                                     # Company name for dashboard title
