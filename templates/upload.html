@@ -45,8 +45,9 @@
     }
 
     input[type="text"],
+    input[type="number"],
     input[type="file"],
-    select { /* Added select here */
+    select {
       width: 100%;
       padding: 10px;
       margin-top: 5px;
@@ -58,7 +59,7 @@
     }
 
     input[type="file"] {
-        padding-top: 5px; /* Adjust for file input button height */
+        padding-top: 5px;
         padding-bottom: 5px;
     }
 
@@ -80,12 +81,6 @@
     button:hover {
       background-color: #0056b3;
     }
-
-    .note {
-      margin-top: 8px;
-      color: #555;
-      font-style: italic;
-    }
   </style>
 </head>
 <body>
@@ -106,13 +101,49 @@
       <label for="company">Company Name:</label>
       <input type="text" name="company" id="company" placeholder="e.g. Acme Corp" required>
 
+      <label for="initiated_date">Initiation Date (DD/MM/YYYY):</label>
+      <input type="text" name="initiated_date" id="initiated_date" placeholder="e.g. 25/06/2025" required>
+
+      <label for="creator_name">Creator Name:</label>
+      <input type="text" name="creator_name" id="creator_name" required>
+
+      <label for="creator_gender">Creator Gender:</label>
+      <select name="creator_gender" id="creator_gender" required>
+        <option value="M">Mr.</option>
+        <option value="F">Ms.</option>
+      </select>
+
+      <label for="client_name">Client Name:</label>
+      <input type="text" name="client_name" id="client_name" required>
+
+      <label for="client_gender">Client Gender:</label>
+      <select name="client_gender" id="client_gender" required>
+        <option value="M">Mr.</option>
+        <option value="F">Ms.</option>
+      </select>
+
+      <label for="num_ips">Number of IPs:</label>
+      <input type="number" name="num_ips" id="num_ips" min="1" required>
+
+      <label for="severity1">Severity 1:</label>
+      <input type="text" name="severity1" id="severity1">
+
+      <label for="severity2">Severity 2:</label>
+      <input type="text" name="severity2" id="severity2">
+
+      <label for="severity3">Severity 3:</label>
+      <input type="text" name="severity3" id="severity3">
+
+      <label for="severity4">Severity 4:</label>
+      <input type="text" name="severity4" id="severity4">
+
       <label for="vuln_file">Vulnerability CSV:</label>
       <input type="file" name="vuln_file" id="vuln_file" accept=".csv" required>
 
       <label for="port_file">Port Enumeration CSV:</label>
       <input type="file" name="port_file" id="port_file" accept=".csv" required>
 
-      <button type="submit">Upload CSV Files</button>
+      <button type="submit">Generate Dashboard & Report</button>
     </form>
   </main>
 

@@ -224,6 +224,9 @@
             <a href="{{ url_for('download_word', report_type='os_enum', company=company, download_id=download_id) }}" class="download-btn teal">Download OS Enum Word</a>
             <a href="{{ url_for('download_word', report_type='port_enum', company=company, download_id=download_id) }}" class="download-btn purple">Download Port Enum Word</a>
             <a href="{{ url_for('download_summary_word', company=company, download_id=download_id) }}" class="download-btn green">Download Summary (Word)</a>
+            {% if word_report_path %}
+                <a href="{{ url_for('download_word_template', filename=word_report_path) }}" class="download-btn green">📄 Download Generated Word Report</a>
+            {% endif %}
         </div>
     </div>
 </div>

@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, send_file
 import pandas as pd
 import matplotlib 
+import os
 matplotlib.use('Agg') # Configure Matplotlib for server-side image generation (no display needed)
 import matplotlib.pyplot as plt
 plt.style.use('static/vapt_style.mplstyle')
@@ -33,6 +34,9 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 # For aligning paragraphs in Word documents (e.g., center)
 from docx.enum.text import WD_ALIGN_PARAGRAPH 
 from vuln_mappings import VULNERABILITY_MAPPINGS
+# --- Generate Word Report ---
+from word_template_generator import WordTemplateGenerator  
+
 
 
 app = Flask(__name__)
@@ -50,7 +54,7 @@ app.config['SECRET_KEY'] = 'your_super_secret_key_here'
 # or temporary file storage for larger datasets and to prevent memory issues.
 # A mechanism to clean up old entries from 'memory_store' over time is recommended.
 memory_store = {}
-
+wordgen = WordTemplateGenerator()
 # Defines rules for classifying vulnerabilities into broader 'Attack Types' and 'Root Causes'.
 # It uses keywords and regular expressions found in vulnerability names and descriptions.
 
@@ -639,106 +643,71 @@ def index():
 
 @app.route('/generate-dashboard', methods=['POST'])
 def generate_dashboard():
-    """
-    Handles the file upload from the user, orchestrates all data processing
-    (for vulnerabilities, OS, and ports), and then renders the main VAPT dashboard.
-    """
-    # Retrieve uploaded files and form data from the user request
-    vuln_file = request.files.get('vuln_file') # Vulnerability CSV file
-    port_file = request.files.get('port_file') # Port enumeration CSV file
-    company = request.form.get('company', '').strip() # Company name entered by user
-    vapt_type = request.form.get('vapt_type', '').strip().lower() # Type of VAPT (internal/external)
+    vuln_file = request.files.get('vuln_file')
+    port_file = request.files.get('port_file')
+    company = request.form.get('company', '').strip()
+    vapt_type = request.form.get('vapt_type', '').strip().lower()
 
-    
-
-
-    # Basic input validation: ensure all required fields/files are provided
     if not vuln_file or not company or not port_file:
         return "Missing input: Please provide both the vulnerability file, port file, and company name.", 400
-    
-    # Generate a unique identifier for this specific dashboard generation session.
-    # This ID will be used to retrieve the correct dataframes for report downloads.
-    # Using a timestamp is simple; `uuid.uuid4()` is more robust for high concurrency.
-    download_id = str(int(time.time())) # Simple timestamp ID for demonstration
 
-    # --- Data Loading and Initial Cleaning ---
-    # 1. Process the Vulnerability CSV file
+    download_id = str(int(time.time()))
+
     df_raw_vuln = pd.read_csv(vuln_file)
-    # Clean column names by stripping whitespace and replacing spaces with underscores
     df_raw_vuln.columns = df_raw_vuln.columns.str.strip().str.replace(" ", "_")
-    # Rename 'Risk_Factor' column to 'Risk' for consistency
     df_raw_vuln = df_raw_vuln.rename(columns={"Risk_Factor": "Risk"})
-    
-    # 2. Process the Port Enumeration CSV file
+
     df_raw_port = pd.read_csv(port_file)
-    # Clean column names by stripping whitespace and replacing spaces with underscores
     df_raw_port.columns = df_raw_port.columns.str.strip().str.replace(" ", "_")
-    # If your port file has different column names for 'Port' or 'Host',
-    # you would add specific renames here. E.g.:
-    # df_raw_port = df_raw_port.rename(columns={"Service_Port": "Port_Number"})
 
-    # Get all unique hosts from vulnerability and port files
-    all_hosts = sorted(set(df_raw_vuln['Host'].dropna().unique()).union(
-                   set(df_raw_port['Host'].dropna().unique())))
+    all_hosts = sorted(set(df_raw_vuln['Host'].dropna().unique()).union(set(df_raw_port['Host'].dropna().unique())))
 
-    # --- Data Processing for Dashboard Components ---
-    # 2. Process Vulnerability Risk Data:
-    # This function handles all filtering, classification, and generates the risk-related charts.
     df_cleaned_for_display, risk_breakdown_uri, attack_root_uri, heatmap_uri = \
         process_risk_data(df_raw_vuln, vapt_type)
-
-    # 3. Process OS Enumeration Data:
-    # This function extracts OS information and generates the OS distribution chart.
-    # It uses the raw vulnerability DataFrame as OS info is often part of it.
     df_os_enumerated, os_enumeration_uri = process_os_enumeration(df_raw_vuln)
-
-    # 4. Process Port Enumeration Data:
-    # This function extracts port information and generates the port heatmap.
-    # It uses the dedicated raw port DataFrame.
     df_ports_processed, port_enumeration_uri = process_port_data(df_raw_port)
 
     summary_df = generate_summary_table(df_cleaned_for_display, all_hosts)
     summary_table = summary_df.to_dict(orient='records')
-    memory_store[download_id] = {  # ensure the base key exists
-    'summary_table': summary_table}
 
     vuln_file.seek(0)
     df_service = pd.read_csv(vuln_file)
     df_service.columns = df_service.columns.str.strip().str.replace(" ", "_").str.lower()
-
-    # Filter for Service Detection
     df_service = df_service[df_service['name'] == 'Service Detection']
-
-    # Select only the columns (use lowercase!)
-    df_service = df_service[['host', 'port', 'protocol', 'plugin_output']]
-
-    # Drop rows with missing fields
-    df_service = df_service.dropna(subset=['host', 'port', 'protocol', 'plugin_output'])
-
-    # Now pass to graph function
+    df_service = df_service[['host', 'port', 'protocol', 'plugin_output']].dropna()
     service_graph_uri = generate_service_graph(df_service)
 
-
-
-    # --- Store Processed Data for Downloads ---
-    # Store the results in the global in-memory store using the unique download_id.
-    # This allows download routes to retrieve the specific data for this dashboard session.
     memory_store[download_id] = {
-        'vuln': df_cleaned_for_display, # Data for detailed vulnerability table and reports
-        'os_enum': df_os_enumerated,     # Data for OS enumeration report
-        'port_enum': df_ports_processed,  # Data for Port enumeration report
+        'vuln': df_cleaned_for_display,
+        'os_enum': df_os_enumerated,
+        'port_enum': df_ports_processed,
         'summary_table': summary_table
     }
-    
-    # --- Prepare Summary Counts for Dashboard Display ---
-    # Get the counts of Critical, High, Medium, and Low risks from the cleaned vulnerability data.
+
     critical_count = int(df_cleaned_for_display['Risk'].value_counts().get('Critical', 0))
     high_count = int(df_cleaned_for_display['Risk'].value_counts().get('High', 0))
     medium_count = int(df_cleaned_for_display['Risk'].value_counts().get('Medium', 0))
     low_count = int(df_cleaned_for_display['Risk'].value_counts().get('Low', 0))
 
-    # --- Render Dashboard ---
-    # Pass all generated chart URIs, table data, company info, and the download ID to the template.
+    # --- Word Report Generation Section ---
+    form_data = {
+        "company_name": company,
+        "vapt_type": vapt_type,
+        "initiated_date": request.form.get("initiated_date"),
+        "creator_name": request.form.get("creator_name"),
+        "creator_gender": request.form.get("creator_gender"),
+        "client_name": request.form.get("client_name"),
+        "client_gender": request.form.get("client_gender"),
+        "num_ips": request.form.get("num_ips"),
+        "severity1": request.form.get("severity1"),
+        "severity2": request.form.get("severity2"),
+        "severity3": request.form.get("severity3"),
+        "severity4": request.form.get("severity4")
+    }
+
+    success, msg, word_filepath = wordgen.generate_report(form_data)
+    word_report_path = os.path.basename(word_filepath) if success else None
+
     return render_template('dashboard.html',
         heatmap_uri=heatmap_uri,
         risk_breakdown_uri=risk_breakdown_uri,
@@ -746,17 +715,17 @@ def generate_dashboard():
         os_enumeration_uri=os_enumeration_uri,
         port_enumeration_uri=port_enumeration_uri,
         service_graph_uri=service_graph_uri,
-        column_names=df_cleaned_for_display.columns.tolist(), # Column headers for the detailed findings table
-        row_data=df_cleaned_for_display.values.tolist(),     # Row data for the detailed findings table
-        company=company,                                     # Company name for dashboard title
-        critical_count=critical_count,                       # Count of critical vulnerabilities
-        high_count=high_count,                               # Count of high vulnerabilities
-        medium_count=medium_count,                           # Count of medium vulnerabilities
-        low_count=low_count,                                 # Count of low vulnerabilities
-        download_id=download_id,                            # Unique ID for linking downloads
-        summary_table=summary_table            # Summary table data for download
+        column_names=df_cleaned_for_display.columns.tolist(),
+        row_data=df_cleaned_for_display.values.tolist(),
+        company=company,
+        critical_count=critical_count,
+        high_count=high_count,
+        medium_count=medium_count,
+        low_count=low_count,
+        download_id=download_id,
+        summary_table=summary_table,
+        word_report_path=word_report_path  # ✅ Pass it to HTML
     )
-
 @app.route('/download-excel/<report_type>/<company>/<download_id>')
 def download_excel(report_type, company, download_id):
     """
@@ -1183,6 +1152,14 @@ def download_summary_word(company, download_id):
         download_name=f"{company}_risk_summary.docx",
         mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     )
+
+@app.route('/download-word-template/<filename>')
+def download_word_template(filename):
+    path = os.path.join("static", filename)
+    if not os.path.exists(path):
+        return "File not found", 404
+    return send_file(path, as_attachment=True)
+
 
 if __name__ == '__main__':
     # Run the Flask application in debug mode.
