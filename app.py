@@ -704,6 +704,7 @@ def generate_dashboard():
         "severity3": request.form.get("severity3"),
         "severity4": request.form.get("severity4")
     }
+    print("[DEBUG] Form Data Received:", form_data)
 
     success, msg, word_filepath = wordgen.generate_report(form_data)
     word_report_path = os.path.basename(word_filepath) if success else None

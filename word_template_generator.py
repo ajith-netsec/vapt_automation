@@ -56,7 +56,7 @@ class WordTemplateGenerator:
         try:
             company_name = data["company_name"].strip()
             vapt_type = data["vapt_type"].strip().lower()
-            template_name = "Internal VAPT template.docx" if vapt_type == "internal" else "External VAPT Template.docx"
+            template_name = "Internal VAPT Template.docx" if vapt_type == "internal" else "External VAPT Template.docx"
 
             # Format dates
             initiated_date = datetime.strptime(data["initiated_date"], "%d/%m/%Y").strftime("%d/%m/%Y")
