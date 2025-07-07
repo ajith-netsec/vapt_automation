@@ -706,9 +706,20 @@ def generate_dashboard():
     }
     print("[DEBUG] Form Data Received:", form_data)
 
-    success, msg, word_filepath = wordgen.generate_report(form_data)
+    
+    images = {
+    "risk_breakdown_chart": risk_breakdown_uri,
+    "attack_root_matrix": attack_root_uri,
+    "risk_severity_heatmap": heatmap_uri,
+    "os_enumeration": os_enumeration_uri,
+    "port_heatmap": port_enumeration_uri,
+    "service_graph": service_graph_uri
+    }
+    success, msg, word_filepath = wordgen.generate_report(form_data, images, pd.DataFrame(summary_table))
     word_report_path = os.path.basename(word_filepath) if success else None
-
+    print("🟢 Success:", success)
+    print("📝 Message:", msg)
+    print("📄 Filepath:", word_filepath)
     return render_template('dashboard.html',
         heatmap_uri=heatmap_uri,
         risk_breakdown_uri=risk_breakdown_uri,
@@ -1059,101 +1070,6 @@ def download_word(report_type, company, download_id):
         mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document' # MIME type for Word files
     )
 
-@app.route('/download-summary-word/<company>/<download_id>')
-def download_summary_word(company, download_id):
-    summary_data = request.args.get("summary_table")
-    if not summary_data:
-        summary_data = memory_store.get(download_id, {}).get("summary_table")
-
-    if not summary_data:
-        return "Summary data not found. Please regenerate the dashboard.", 404
-
-    summary_df = pd.DataFrame(summary_data)
-    doc = Document()
-    doc.add_heading(f'{company} - Risk Summary by Host', level=1)
-
-    if summary_df.empty:
-        doc.add_paragraph("No summary data available.")
-    else:
-        table = doc.add_table(rows=2, cols=9)
-        table.alignment = WD_TABLE_ALIGNMENT.LEFT
-        table.style = 'Table Grid'
-
-        first_row = table.rows[0].cells
-        second_row = table.rows[1].cells
-
-        # Merge and set "Host" header
-        first_row[0].text = "Host"
-        first_row[0].merge(second_row[0])
-
-        # Risk categories and colors
-        risk_categories = ['Critical', 'High', 'Medium', 'Low']
-        risk_colors = {
-            'Critical': RGBColor(192, 0, 0),    # Dark Red
-            'High': RGBColor(255, 0, 0),        # Bright Red
-            'Medium': RGBColor(237, 125, 49),   # Orange
-            'Low': RGBColor(47, 84, 150)        # Dark Blue
-        }
-
-        col_idx = 1
-        for risk in risk_categories:
-            # Merge header cells for each risk category
-            merged_cell = first_row[col_idx]
-            merged_cell.text = risk
-            merged_cell.merge(first_row[col_idx + 1])
-
-            # Style merged top cell
-            for para in merged_cell.paragraphs:
-                para.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                for run in para.runs:
-                    run.font.name = 'Cambria'
-                    run.font.size = Pt(12)
-                    run.bold = True
-                    run.font.color.rgb = risk_colors[risk]
-            shading = OxmlElement('w:shd')
-            shading.set(qn('w:fill'), "EDEDED")
-            merged_cell._tc.get_or_add_tcPr().append(shading)
-
-            # Add subheaders
-            second_row[col_idx].text = "Initial"
-            second_row[col_idx + 1].text = "Final"
-            col_idx += 2
-
-        # Style all subheaders
-        for cell in second_row[1:]:
-            for para in cell.paragraphs:
-                para.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                for run in para.runs:
-                    run.font.name = 'Cambria'
-                    run.font.size = Pt(11)
-                    run.bold = True
-            shading = OxmlElement('w:shd')
-            shading.set(qn('w:fill'), "EDEDED")
-            cell._tc.get_or_add_tcPr().append(shading)
-
-        # Add data rows
-        for _, row in summary_df.iterrows():
-            cells = table.add_row().cells
-            for i, col in enumerate(summary_df.columns):
-                cells[i].text = str(row[col])
-                for para in cells[i].paragraphs:
-                    para.alignment = WD_ALIGN_PARAGRAPH.CENTER if i > 0 else WD_ALIGN_PARAGRAPH.LEFT
-                    for run in para.runs:
-                        run.font.name = 'Cambria'
-                        run.font.size = Pt(11)
-
-    doc.add_paragraph("")  # spacing
-    stream = BytesIO()
-    doc.save(stream)
-    stream.seek(0)
-
-    return send_file(
-        stream,
-        as_attachment=True,
-        download_name=f"{company}_risk_summary.docx",
-        mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    )
-
 @app.route('/download-word-template/<filename>')
 def download_word_template(filename):
     path = os.path.join("static", filename)
@@ -1167,4 +1083,4 @@ if __name__ == '__main__':
     # In debug mode, the server will automatically reload on code changes
     # and provide a debugger in the browser if errors occur.
     # Set debug=False for production environments.
-    app.run(debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=True)
