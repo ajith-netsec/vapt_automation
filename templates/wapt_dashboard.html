@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>WAPT Dashboard - Detailed View</title>
+    <style>
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        h1, h2 {
+            color: #00ffff;
+        }
+        .issue-box {
+            background-color: #1e1e1e;
+            border: 1px solid #444;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+        .issue-box h2 {
+            margin: 0 0 10px;
+            color: #90ee90;
+        }
+        .label {
+            color: #888;
+            font-weight: bold;
+        }
+        pre {
+            background-color: #2a2a2a;
+            color: #90caff;
+            padding: 10px;
+            white-space: pre-wrap;
+            border-radius: 6px;
+            overflow-x: auto;
+        }
+        .json-box {
+            background-color: #1e1e1e;
+            border: 1px solid #444;
+            padding: 20px;
+            margin-top: 40px;
+            border-radius: 8px;
+        }
+        footer {
+            text-align: center;
+            color: #777;
+            margin-top: 60px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Parsed Burp XML Issues</h1>
+
+    {% for issue in issues %}
+    <div class="issue-box">
+        <h2>{{ issue.name }}</h2>
+        <p><span class="label">Severity:</span> {{ issue.severity }} |
+           <span class="label">Confidence:</span> {{ issue.confidence }}</p>
+        <p><span class="label">Host:</span> {{ issue.host }}</p>
+        <p><span class="label">Path:</span> {{ issue.path }}</p>
+        <p><span class="label">Location:</span> {{ issue.location }}</p>
+
+        {% if issue.description %}
+        <p><span class="label">Issue Description:</span></p>
+        <pre>{{ issue.description | safe }}</pre>
+        {% endif %}
+
+        {% if issue.solution %}
+        <p><span class="label">Remediation:</span></p>
+        <pre>{{ issue.solution | safe }}</pre>
+        {% endif %}
+
+        {% if issue.request %}
+        <p><span class="label">Request:</span></p>
+        <pre>{{ issue.request }}</pre>
+        {% endif %}
+
+        {% if issue.response %}
+        <p><span class="label">Response Headers:</span></p>
+        <pre>{{ issue.response }}</pre>
+        {% endif %}
+    </div>
+    {% endfor %}
+
+    <h2>ZAP Alert Findings</h2>
+    {% if json_summary %}
+        {% for item in json_summary %}
+        <div class="issue-box">
+            <h2>{{ item.alert }}</h2>
+            <p><span class="label">Risk:</span> {{ item.risk }}</p>
+            <p><span class="label">Host:</span> {{ item.host }} |
+               <span class="label">Port:</span> {{ item.port }} |
+               <span class="label">SSL:</span> {{ item.ssl }}</p>
+            <p><span class="label">URL:</span> {{ item.uri }}</p>
+            <p><span class="label">Method:</span> {{ item.method }}</p>
+
+            {% if item.description %}
+            <p><span class="label">Issue Description:</span></p>
+            <pre>{{ item.description | safe }}</pre>
+            {% endif %}
+
+            {% if item.evidence %}
+            <p><span class="label">Issue Detail:</span></p>
+            <pre>{{ item.evidence | safe }}</pre>
+            {% endif %}
+
+            {% if item.solution %}
+            <p><span class="label">Solution:</span></p>
+            <pre>{{ item.solution | safe }}</pre>
+            {% endif %}
+
+            {% if item.reference %}
+            <p><span class="label">Reference:</span></p>
+            <pre>{{ item.reference | safe }}</pre>
+            {% endif %}
+
+            {% if item.request_header %}
+            <p><span class="label">Request Header:</span></p>
+            <pre>{{ item.request_header }}</pre>
+            {% endif %}
+
+            {% if item.response_header %}
+            <p><span class="label">Response Header:</span></p>
+            <pre>{{ item.response_header }}</pre>
+            {% endif %}
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>No ZAP alerts found in the JSON.</p>
+    {% endif %}
+
+    {% if json_keys %}
+    <h2>All JSON Attribute Names</h2>
+    <ul>
+        {% for key in json_keys %}
+        <li>{{ key }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+
+    <footer>
+        WAPT Dashboard © 2025 | eSecurityAudit
+    </footer>
+
+</body>
+</html>

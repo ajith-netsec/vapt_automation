@@ -1,0 +1,2501 @@
+<?xml version="1.1"?>
+<!-- NOTE: Any NULL bytes in requests and responses are preserved within this output, even though this strictly breaks the XML syntax. If your XML parser rejects the NULL bytes then you will need to remove or replace these bytes before parsing. Alternatively, you can use the option to base64-encode requests and responses. -->
+<!DOCTYPE issues [
+<!ELEMENT issues (issue*)>
+<!ATTLIST issues burpVersion CDATA "">
+<!ATTLIST issues exportTime CDATA "">
+<!ELEMENT issue (serialNumber, type, name, host, path, location, severity, confidence, issueBackground?, remediationBackground?, references?, vulnerabilityClassifications?, issueDetail?, issueDetailItems?, remediationDetail?, requestresponse*, collaboratorEvent*, infiltratorEvent*, staticAnalysis*, dynamicAnalysis*, prototypePollution*)>
+<!ELEMENT serialNumber (#PCDATA)>
+<!ELEMENT type (#PCDATA)>
+<!ELEMENT name (#PCDATA)>
+<!ELEMENT host (#PCDATA)>
+<!ATTLIST host ip CDATA "">
+<!ELEMENT path (#PCDATA)>
+<!ELEMENT location (#PCDATA)>
+<!ELEMENT severity (#PCDATA)>
+<!ELEMENT confidence (#PCDATA)>
+<!ELEMENT issueBackground (#PCDATA)>
+<!ELEMENT remediationBackground (#PCDATA)>
+<!ELEMENT references (#PCDATA)>
+<!ELEMENT vulnerabilityClassifications (#PCDATA)>
+<!ELEMENT issueDetail (#PCDATA)>
+<!ELEMENT issueDetailItems (issueDetailItem*)>
+<!ELEMENT issueDetailItem (#PCDATA)>
+<!ELEMENT remediationDetail (#PCDATA)>
+<!ELEMENT requestresponse (request?, response?, responseRedirected?)>
+<!ELEMENT request (#PCDATA)>
+<!ATTLIST request method CDATA "">
+<!ATTLIST request base64 (true|false) "false">
+<!ELEMENT response (#PCDATA)>
+<!ATTLIST response base64 (true|false) "false">
+<!ELEMENT responseRedirected (#PCDATA)>
+<!ELEMENT sender (#PCDATA)>
+<!ELEMENT message (#PCDATA)>
+<!ELEMENT conversation (#PCDATA)>
+<!ELEMENT recipient (#PCDATA)>
+<!ELEMENT recipients (recipient*)>
+<!ELEMENT smtp (sender, recipients, message, conversation)>
+<!ELEMENT collaboratorEvent (interactionType, originIp, time, lookupType?, lookupHost?, requestresponse?, smtp?)>
+<!ELEMENT interactionType (#PCDATA)>
+<!ELEMENT originIp (#PCDATA)>
+<!ELEMENT time (#PCDATA)>
+<!ELEMENT lookupType (#PCDATA)>
+<!ELEMENT lookupHost (#PCDATA)>
+<!ELEMENT infiltratorEvent (parameterName, platform, signature, stackTrace?, parameterValue?, collaboratorEvent)>
+<!ELEMENT parameterName (#PCDATA)>
+<!ELEMENT platform (#PCDATA)>
+<!ELEMENT signature (#PCDATA)>
+<!ELEMENT stackTrace (#PCDATA)>
+<!ELEMENT parameterValue (#PCDATA)>
+<!ELEMENT dynamicAnalysis (source, sink, sourceStackTrace, sinkStackTrace, eventListenerStackTrace, sourceValue, sinkValue, eventHandlerData, eventHandlerDataType, eventHandlerManipulatedData, poc, origin, isOriginChecked, sourceElementId, sourceElementName, eventFiredEventName, eventFiredElementId, eventFiredElementName, eventFiredOuterHtml)>
+<!ELEMENT prototypePollution (poc, pollutionTechnique, pollutionType)>
+<!ELEMENT staticAnalysis (source, sink, codeSnippets)>
+<!ELEMENT source (#PCDATA)>
+<!ELEMENT sink (#PCDATA)>
+<!ELEMENT sourceStackTrace (#PCDATA)>
+<!ELEMENT sinkStackTrace (#PCDATA)>
+<!ELEMENT eventListenerStackTrace (#PCDATA)>
+<!ELEMENT sourceValue (#PCDATA)>
+<!ELEMENT sinkValue (#PCDATA)>
+<!ELEMENT eventHandlerData (#PCDATA)>
+<!ELEMENT eventHandlerDataType (#PCDATA)>
+<!ELEMENT sourceElementId (#PCDATA)>
+<!ELEMENT sourceElementName (#PCDATA)>
+<!ELEMENT eventFiredEventName (#PCDATA)>
+<!ELEMENT eventFiredElementId (#PCDATA)>
+<!ELEMENT eventFiredElementName (#PCDATA)>
+<!ELEMENT eventFiredOuterHtml (#PCDATA)>
+<!ELEMENT eventHandlerManipulatedData (#PCDATA)>
+<!ELEMENT poc (#PCDATA)>
+<!ELEMENT origin (#PCDATA)>
+<!ELEMENT isOriginChecked (#PCDATA)>
+<!ELEMENT codeSnippets (codeSnippet*)>
+<!ELEMENT codeSnippet (#PCDATA)>
+<!ELEMENT pollutionTechnique (#PCDATA)>
+<!ELEMENT pollutionType (#PCDATA)>
+]>
+<issues burpVersion="2025.5.6" exportTime="Thu Jul 10 13:02:53 IST 2025">
+  <issue>
+    <serialNumber>1795975231541099520</serialNumber>
+    <type>2097960</type>
+    <name><![CDATA[Path-relative style sheet import]]></name>
+    <host ip="109.203.126.59">https://esecurityaudit.com</host>
+    <path><![CDATA[/isms-iso-27001-consultancy.html]]></path>
+    <location><![CDATA[/isms-iso-27001-consultancy.html]]></location>
+    <severity>Information</severity>
+    <confidence>Tentative</confidence>
+    <issueBackground><![CDATA[<p>Path-relative style sheet import vulnerabilities arise when the following conditions hold:</p>
+<ol>
+<li>A response contains a style sheet import that uses a path-relative URL (for example, the page at "/original-path/file.php" might import "styles/main.css").</li><li>When handling requests, the application or platform tolerates superfluous path-like data following the original filename in the URL (for example, "/original-path/file.php/extra-junk/"). When superfluous data is added to the original URL, the application's response still contains a path-relative stylesheet import.</li><li>The response in condition 2 can be made to render in a browser's quirks mode, either because it has a missing or old doctype directive, or because it allows itself to be framed by a page under an attacker's control.</li>
+<li>When a browser requests the style sheet that is imported in the response from the modified URL (using the URL "/original-path/file.php/extra-junk/styles/main.css"), the application returns something other than the CSS response that was supposed to be imported. Given the behavior described in condition 2, this will typically be the same response that was originally returned in condition 1.</li><li>An attacker has a means of manipulating some text within the response in condition 4, for example because the application stores and displays some past input, or echoes some text within the current URL.</li></ol>
+<p>Given the above conditions, an attacker can execute CSS injection within the browser of the target user. The attacker can construct a URL that causes the victim's browser to import as CSS a different URL than normal, containing text that the attacker can manipulate.</p>
+<p>Being able to inject arbitrary CSS into the victim's browser may enable various attacks, including:</p>
+<ul>
+  <li>Executing arbitrary JavaScript using IE's expression() function.</li><li>Using CSS selectors to read parts of the HTML source, which may include sensitive data such as anti-CSRF tokens.</li>
+<li>Capturing any sensitive data within the URL query string by making a further style sheet import to a URL on the attacker's domain, and monitoring the incoming Referer header.</li></ul>]]></issueBackground>
+    <remediationBackground><![CDATA[<p>The root cause of the vulnerability can be resolved by not using path-relative URLs in style sheet imports. Aside from this, attacks can also be prevented by implementing all of the following defensive measures: </p>
+<ul><li>Setting the HTTP response header "X-Frame-Options: deny" in all responses. One method that an attacker can use to make a page render in quirks mode is to frame it within their own page that is rendered in quirks mode. Setting this header prevents the page from being framed.</li><li>Setting a modern doctype (e.g. "&lt;!doctype html&gt;") in all HTML responses. This prevents the page from being rendered in quirks mode (unless it is being framed, as described above).</li>
+<li>Setting the HTTP response header "X-Content-Type-Options: nosniff" in all responses. This prevents the browser from processing a non-CSS response as CSS, even if another page loads the response via a style sheet import.</li></ul>]]></remediationBackground>
+    <references><![CDATA[<ul><li><a href="https://portswigger.net/research/detecting-and-exploiting-path-relative-stylesheet-import-prssi-vulnerabilities">Detecting and exploiting path-relative stylesheet import (PRSSI) vulnerabilities</a></li></ul>]]></references>
+    <vulnerabilityClassifications><![CDATA[<ul><li><a href="https://cwe.mitre.org/data/definitions/16.html">CWE-16: Configuration</a></li><li><a href="https://capec.mitre.org/data/definitions/154.html">CAPEC-154: Resource Location Spoofing</a></li><li><a href="https://capec.mitre.org/data/definitions/468.html">CAPEC-468: Generic Cross-Browser Cross-Domain Theft</a></li></ul>]]></vulnerabilityClassifications>
+    <issueDetail><![CDATA[The application may be vulnerable to path-relative style sheet import (PRSSI) attacks. The response contains a path-relative style sheet import, and so condition 1 for an exploitable vulnerability is present (see issue background). The response can also be made to render in a browser's quirks mode. Although the page contains a modern doctype directive, the response does not prevent itself from being framed. An attacker can frame the response within a page that they control, to force it to be rendered in quirks mode. (Note that this technique is IE-specific and due to P3P restrictions might sometimes limit the impact of a successful attack.) This means that condition 3 for an exploitable vulnerability is probably present if condition 2 is present.<br><br>Burp was not able to confirm that the other conditions hold, and you should manually investigate this issue to confirm whether they do hold.]]></issueDetail>
+    <requestresponse>
+      <request method="GET" base64="false"><![CDATA[GET /isms-iso-27001-consultancy.html HTTP/1.1
+Host: esecurityaudit.com
+Accept-Encoding: gzip, deflate, br
+Accept: */*
+Accept-Language: en-US;q=0.9,en;q=0.8
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36
+Connection: close
+Cache-Control: max-age=0
+Referer: https://esecurityaudit.com/
+
+]]></request>
+      <response base64="false"><![CDATA[HTTP/1.1 200 OK
+Date: Thu, 10 Jul 2025 07:30:46 GMT
+Server: Apache
+Last-Modified: Fri, 11 Sep 2020 12:10:33 GMT
+Accept-Ranges: bytes
+Content-Length: 31572
+Connection: close
+Content-Type: text/html
+
+<!DOCTYPE html>
+<html>
+
+
+<!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=UTF-8" /><!-- /Added by HTTrack -->
+<head>
+	<title>ISO 27001 Consulting Implementation Documentation support</title>
+    <meta name="Description" content="Coral eSecure provides step by step advice in ISO 31001 implementation including gap analysis and risk wise implementation and monitoring">
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link href="https://fonts.googleapis.com/css?family=Heebo:300,400,500,700,800,900" rel="stylesheet">
+<link rel="stylesheet" type="text/css" href="assets/css/coral.css">
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-5576870-1"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'UA-5576870-1');
+</script> 
+</head>
+<style>
+body{
+    background-color: black;
+    color:white;
+}
+</style>
+<body style="background-color:black;"class="inner_page services_page">
+
+
+<nav style="background-color:black;"class="top_header nav_full">
+        <div style="color:white;"class="container">
+
+            <span class="nav_action"><i></i></span>          
+            <a href="index.html" class="logo"><img src="images/esa.jpeg"></a>
+            <div class="menu_right">
+                <div class="top_sec">
+                    <div class="top_group">
+
+                      <a style="color:white;" href="mailto:info@esecurityaudit.com"  class="email_top"><i  class="icon_email"></i>info@esecurityaudit.com</a>
+                    </div>
+                    <div style="background-color:black;"class="top_group phone_no_box"style="font-family:cambria">
+                        <div style="background-color:black;"class="phone_box"style="font-family:cambria">
+                            <div style="background-color:black;"class="phone_active"style="font-family:cambria">
+                                <i class="icon_phone"style="font-family:cambria"></i> <div class="phone_no_data"style="font-family:cambria"><span style="color:white;"style="font-family:cambria">Bangalore</span> <a style="color:white;"href="tel:+91-80-41248838">+91-80-41248838</a></div>
+                            </div>
+                            
+
+                            <ul style="background-color:black;"class="phone_list"style="font-family:cambria">
+                                <li class="active"style="font-family:cambria"><span style="color:white;"style="font-family:cambria">Bangalore</span> <a style="color:white;"href="tel:+91-80-41248838">+91-80-41248838</a></li>
+                                
+                                <li style="font-family:cambria"><span style="color:white;"style="font-family:cambria">Chennai</span> <a style="color:white;"href="tel:+91-9790925722">+91-9790925722</a></li>
+                                <li style="font-family:cambria"><span style="color:white;">Muscat</span> <a style="color:white;"href="tel:+2307647334">+230-764-7334</a></li>
+                               
+ 
+                                <!-- <li><span>Indonesia -</span> <a href="tel:+628551032111">+62-8551032111</a></li> -->
+                            </ul>
+                            
+                                               
+
+                        </div>
+                    </div>
+                </div>
+               <div style="font-family:cambria"class="main_navigation"style="font-size:180%">
+                    <span class="nav_close"style="font-family:cambria;font-size:60px"></span>
+                    <ul style="background-color:black;"class="main_menu">
+                        <li><a style="color:white;"href="index.html">Home</a></li>
+                        <li class="drop_menu_single"><a style="color:white;"href="#"style="color:white;"href="About-Us.html"style="font-family:cambria">Company</a>
+                            <div class="arrow_phone"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu single_row">
+                                <ul>
+                                    <li><a style="background-color:black;color:white;"href="About-Us.html"style="font-family:cambria">About-Us</a></li>
+                                    <li><a style="background-color:black;color:white;"href="Leadership.html"style="font-family:cambria">Leadership</a></li>
+                                    <li><a style="background-color:black;color:white;"href="Team.html"style="font-family:cambria">Team</a></li>
+                                    
+                                    <!-- <li><a href="consulting-methodologies.php">Consulting Methodologies</a></li> -->
+                                    
+                                </ul>
+                            </div>
+                        </li>
+                        <li><a style="color:white;"href="#"div class="topnav">Consulting Services</a>
+                
+                            <div style="color:white;"class="arrow_phone"style="font-family:cambria"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu"style="font-family:cambria">
+                                <ul>
+                                    <li><a style="color:white;"href="isms-iso-27001-consultancy.html"style="font-family:cambria">Information Security Management System (ISMS) - ISO 27001/ISO 27002</a></li>
+                                     <li><a style="color:white;"href="SOC1.html">SOC 1 Implementation <br>and Attestation Support</a></li>
+									<li><a style="color:white;"href="SOC2.html">SOC2 Implementation <br>and Attestation Support</a></li>
+                                    <li><a style="color:white;"href="cobit-consultancy.html">COBIT <br> Implementation </a></li>
+                                    <li><a style="color:white;"href="it-governance.html">IT Governance</a></li>
+                                    <li><a style="color:white;"href="erm-iso-31000-consultancy.html">Enterprise Risk Management - <br>ISO 31000/OCTAVE Implementation</a></li>
+                                    <li><a style="color:white;"href="integrated-management-system.html">Integrated <BR>Management System(IMS)</a></li>
+                                    <li><a style="color:white;"href="bcm-iso-22301-consultancy.html">Business Continuity Management System (BCMS) - ISO 22301</a></li>
+                                    
+                                </ul>
+                                <ul>
+                                    
+                                    <li><a style="color:white;"href="hipaa-consultancy.html">Health Insurance Portability <br>& Accountability Act</a></li>
+                                    <li><a style="color:white;"href="itsm-iso-20000-consultancy.html">IT Service Management - ISO 20000</a></li>
+                                    
+                                    <li><a style="color:white;"href="soc.html">Security Operation Center<br>Implementation</a></li>
+                                    <li><a style="color:white;"href="privacy-ISO27701-consultancy.html">Privacy Information Management System (PIMS) ISO 27701 - 2019</a></li>
+                                    <li><a style="color:white;"href="cloud-security-iso27017-consulting.html">Cloud Security - ISO 27017</a></li>
+                                    <li><a style="color:white;"href="gdpr_implementation.html">General Data Protection <br>Regulation(GDPR)</a></li>
+                                    <li><a style="color:white;"href="california-consumer-privacy-act.html">California Consumer Privacy Act (CCPA)</a></li>
+                                    <li><a style="color:white;"href="managed_compliance.html">Managed Compliance Services</a></li>
+                                    <!-- <li><a href="application-penetration-testing.php">Penetration<br>  Testing</a></li> -->
+                                <!--    <li><a href="hitrust_documentatioin_toolkit.php">HITRUST</a></li> -->
+                                    <li><a style="color:white;"href="nist-cyber-security-framework-consultancy.html">NIST - Cyber Security Framework (CSF) Consultancy</a></li>
+                                
+                                    <!-- <li><a href="pci-dss-consultancy.php">Payment Card Industry... <br>Data Security Standard</a></li> -->
+                                </ul>
+                                <ul>
+                                    <!-- <li><a href="itsm-iso-20000-consultancy.php">IT Service Management - ISO 20000</a></li>
+                                    <li><a href="cobit-consultancy.php">IT<br> Governance</a></li> -->
+                                    
+                                    
+                                    
+                                    <li><a style="color:white;"href="vapt.html">Vulnerability Assessement and Penetration<br> Testing</a></li>
+                                    <li><a style="color:white;"href="wapt.html">Web Application Security Assessment</a></li>
+                                    <li><a style="color:white;"href="cloud.html">Cloud Architecture Security</a></li>
+                                    <!-- <li><a href="application-penetration-testing.php">Penetration<br>  Testing</a></li> -->
+                                <!--    <li><a href="hitrust_documentatioin_toolkit.php">HITRUST</a></li> -->
+                                    <li><a style="color:white;"href="static_code.html">Static Code Review</a></li>
+                                
+                                </ul>
+                                
+                            </div>
+                        </li>
+                        <!-- <li><a href="#">Buy</a></li> -->
+                       <li class="drop_menu_single"><a style="color:white;"href="#"style="color:white;"href="News.html">News And Events</a>
+                            <div class="arrow_phone"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu single_row">
+                                <ul>
+                                    <li><a style="background-color:black;color:white;"href="security_news.html">Security News </a></li>
+                                    <li><a style="background-color:black;color:white;"href="Events.html">Events</a></li>
+                                    <!-- <li><a href="consulting-methodologies.php">Consulting Methodologies</a></li> -->
+                                   
+                                </ul>
+                            </div>
+                        </li>
+                        
+                        <li class="drop_menu_single"><a style="color:white;"href="#"style="color:white;"href="reference.html"style="font-family:cambria">Resources</a>
+                            <div class="arrow_phone"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu single_row">
+                                <ul>
+                                    <li><a style="background-color:black;color:white;"href="reference.html"style="font-family:cambria">Reference Document</a></li>
+                                    <!-- <li><a href="consulting-methodologies.php">Consulting Methodologies</a></li> -->
+                                    
+                                </ul>
+                            </div>
+                        </li>
+
+                        <li><a style="color:white;" href="our-clients.html"style="font-family:cambria">Clients</a></li>
+                        <li><a style="color:white;" href="contact-us.html"style="font-family:cambria">Contact Us</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>  	<!-- banner -->
+    <div class="banner_inner bg_curve" style="background-image:url(images/newbw.jpg)">
+        <div class="container">
+            <div class="page_title_outer">
+                <div class="box_half page_title_left"style="font-family:cambria">
+                    <h1 class="page_title"style="color:white;" style="font-family:cambria">Information  Security Management System <span>ISMS ISO 27001/ISO 27002</span></h1>
+                </div>
+                <div class="box_half page_title_right">
+                    <div class="title_right_inner">
+                        <ul class="points_list"  style="font-family:cambria">
+                          <li>Ensuring Information Security and Cyber Security is implemented, documented, measured and audited in your products, services and processes, resulting in business protection and successful ISO 27001 certification</li>                            
+                        </ul>
+                    </div>
+                </div>
+                <div class="clearfix"></div>
+            </div>
+        </div>
+    </div>
+    <!-- //banner -->
+    <!-- focus Area -->
+	<div class="section_main">
+		<div class="container" >
+            <div class="services_top clear_after">
+                <div class="box_half" style="color:white;">
+                    <div class="services_left graph_box" ><img src="images/isms-graph.png" alt="Information  Security Management System" ></div>
+                </div>
+                <div class="box_half" style="color:white;">
+                    <div class="services_right"style="font-family:cambria"style="color:white;">
+                        <div class="heading" style="color:white;"style="font-family:cambria">ISO 27001 Consulting  <br>Overview</div>
+                        <div class="services_text" style="color:white;"style="font-family:cambria">
+                            <p style="color:white;"class="text_md" style="font-family:cambria">ISO 27001 aims to protect information in all forms. We have a 7-phase approach that starts with understanding your business first, followed by information security objectives. This is followed by risk assessment and gap analysis - which helps us to recommend and advise you additional security controls. Our risk assessment is one of the most comprehensive assessment that includes all forms of assets that covers technology and non technology infrastructure and processes. </p>
+                            <p>Each ISO 27001 consulting assignment results in transfer of knowledge, documented processes, and a framework that stays with the organisation. We believe in making ISMS simple, articulate, and easy to practice for all stakeholders, thereby gaining ROI on the invested subject. </p>
+                            <p>We have implemented ISO 27001 for 100+ organisations that covered almost all business domains including Banking, Payment Card Processors, Telecom, Insurance, KPO, BPO, Manufacturing, Cloud Services Providers to name a few.  </p>
+                            <p>What makes us unique is our involvement in designing your implementation, securing your infrastructure, and reduction of risk.  Other unique features involves our project management, our control design framework (5 folder structure per team), our comprehensive documentation, our explanation of each individual control to individual stakeholders, our 3 categories of risk assessment reporting, our 4 dimension tracking, our method of reporting business transactions for security, and ensuring zero defect certification.  </p>
+                           
+                            <div class="btn_outer"><a href="contact-us.html" style="background-color:#202120;color:white"class="btn_main">Contact Us Now !</a></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+        <div class="section_main "style="font-family:cambria">
+        <div class="container">
+            <div class="sec_heading2 text_center">
+                <div style="color:white;"class="heading text_center" style="font-family:cambria"> WHAT IS ISO 27001: 2013? </div>
+                <p style="color:white;"class="text_md" style="font-family:cambria">The standard is divided into management system controls and annexure controls</p>
+               
+            </div>
+            <div class="key_process_panel">
+                <div class="heading_section">Key Processes include the followings</div>
+                <div class="row">
+                    <div class="col-md-6">
+                    <h4 style="color:white;"class="text-lg"style="font-family:cambria">Management System Controls (Clause 4 to 10)</h4>
+                        <ul class="key_list column_box">
+                         <!--    <li><div class="list_arrow">Clause 1 - Scope </div></li> -->
+                          <!--   <li><div class="list_arrow">Clause 2 ... Normative references</div></li> -->
+                         <!--    <li><div class="list_arrow">Clause 3 ... Terms and definitions</div></li> -->
+                            <li><div class="list_arrow"style="font-family:cambria">Clause 4 - Context of the organisation</div></li>
+                            <li><div class="list_arrow"style="font-family:cambria">Clause 5 - Leadership</div></li>
+                            <li><div class="list_arrow"style="font-family:cambria">Clause 6 - Planning</div></li>
+                            <li><div class="list_arrow"style="font-family:cambria">Clause 7 - Support</div></li>
+                            <li><div class="list_arrow"style="font-family:cambria">Clause 8 - Operation</div></li>
+                            <li><div class="list_arrow"style="font-family:cambria">Clause 9 - Performance Evaluation</div></li>
+                            <li><div class="list_arrow"style="font-family:cambria">Clause 10 - Improvement</div></li>
+                        </ul>
+                    </div>
+                <div class="col-md-6">
+                    <h4 style="color:white;"class="text-lg"style="font-family:cambria">Annexure Controls (14 domains 35 control objectives and 114 detail controls)</h4>
+                    <ul class="key_list column_box"style="font-family:cambria">
+                        <li><div class="list_arrow">A.5 Security policies</div></li>
+                        <li><div class="list_arrow">A.6 Organization of information security</div></li>
+                        <li><div class="list_arrow">A.7 Human resource security</div></li>
+                        <li><div class="list_arrow">A.8 Asset Management</div></li>
+                        <li><div class="list_arrow">A.9 Access control</div></li>
+                        <li><div class="list_arrow">A.10 Cryptography</div></li>
+                        <li><div class="list_arrow">A.11 Physical and environmental security</div></li>
+                        <li><div class="list_arrow">A.12 Operations Security</div></li>
+                        <li><div class="list_arrow">A.13 Communications security</div></li>
+                        <li><div class="list_arrow">A.14 System acquisition, development and maintenance </div></li>
+                        <li><div class="list_arrow">A.15 Supplier relationships</div></li>
+                        <li><div class="list_arrow">A.16 Information security incident management</div></li>
+                        <li><div class="list_arrow">A.17 Information security aspects of business continuity management</div></li>
+                        <li><div class="list_arrow">A.18 Compliance</div></li>
+                    </ul>
+                </div>
+               
+            </div>
+               
+              
+            </div>
+        </div>
+    </div>
+
+
+    <div style="background-color:black;"class="section_main gray_bg">
+        <div class="container"style="font-family:cambria">
+            <div class="sec_heading"style="background-color:black;"style="font-family:cambria">
+                <div class="heading text_center"style="color:white;"style="font-family:cambria">Our Approach to Successful ISMS - ISO 27001 Implementation</div>
+                <p class="text_md"style="color:white;"style="font-family:cambria">We bring our world-class experience in delivery ISMS ISO 27001 implementation leading to successful certification.</p>
+            </div>
+            <div class="row serv_boxes_view"style="background-color:black;">
+				<div class="col-md-3 col-sm-6 serv_boxes_outer"style="background-color:black;">
+					<div class="boxes_main"style="background-color:black;">
+                        <h4 style="color:white;"class="title2"style="font-family:cambria">PHASE I -</h4>
+                        <p style="color:white;"style="font-family:cambria">Understanding the business context and ISMS context.</p>
+                    </div>
+                </div>
+                <div style="color:white;"class="col-md-3 col-sm-6 serv_boxes_outer">
+					<div style="color:white;"class="boxes_main">
+                        <h4 style="color:white;"class="title2">PHASE II -</h4>
+                        <p>Detail risk assessment/Gap analysis that includes asset identification, risk assessment, and existing control identification. As a result of new ISO 31000 requirement, we provide three dimensions of risk management. </p>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 serv_boxes_outer">
+					<div class="boxes_main">
+                        <h4 style="color:white;"class="title2">PHASE III -</h4>
+                        <p> Design - In this phase we help create a framework of compliance for the organisation, in which every team in the scope has their respective controls, policies/procedures, access control, business/security transactions and communication methods. </p>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 serv_boxes_outer">
+					<div class="boxes_main">
+                        <h4 class="title2">PHASE IV -</h4>
+                        <p> 4 Dimensional Tracking - We track your risks, we track your documentation, we track accountability of controls, and completion of individual ISO 27001 controls. </p>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 serv_boxes_outer">
+					<div class="boxes_main">
+                        <h4 class="title2">PHASE V -</h4>
+                        <p> Performance Monitoring - We determine whether the controls that are documented are performing using a 0-100% score.</p>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 serv_boxes_outer">
+					<div class="boxes_main">
+                        <h4 class="title2">PHASE VI -</h4>
+                        <p>Internal Audit involves verifying the effectiveness of the implemented controls through interviews and checking of all applicable controls.</p>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 serv_boxes_outer">
+					<div class="boxes_main">
+                        <h4 class="title2">PHASE VII -</h4>
+                        <p>ISO 27001 Registration body certification. This has is two stages:<br>
+                        1 - documentation, and <br>
+                        2 -  implementation verification. </p>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 serv_boxes_outer">
+                <div class="btn_outer"><a href="contact-us.html" style="background-color:#202120;color:white"class="btn_main">Contact Us Now !</a></div>
+                </div>
+            </div>
+            <div class="box_text text_center"style="font-family:cambria;">
+                <div style="color:white;"class="text-lg color_blue"style="font-family:cambria"> We <strong>support you</strong> in all the above phases to <strong>build a comprehensive ISMS.</strong> </div>
+            </div>
+		</div>
+    </div>
+    <div class="section_main section_boxes">
+        <div class="container"style="font-family:cambria">
+            <div class="sec_boxes">
+                <div class="sec_box">
+                    <div class="sec_box_main bg1">
+                        <div class="title">Training</div>
+                        <p>We provide bespoke training, listed below are our offerings.</p>
+                        <ul class="list_style">
+                            <li>Shorter Sessions from 1 hour to 4 hours</li>
+                            <li>Interpretation of the ISO 27001 requirements</li>
+                            <li>1 Day Awareness Session</li>
+                            <li>2 Days Internal Audit Course</li>
+                            <li>3 Days Implementation Course covering 10+ hands on exercises</li>
+                        </ul>
+                        <p>Upon receiving your request, we will provide you further details.</p>
+                        <div class="btn_outer"><a href="contact-us.html" class="btn_main">Contact Us Now !</a></div>
+                    </div>
+                </div>
+                <div class="sec_box">
+                    <div class="sec_box_main bg2">
+                        <div class="title">Documentation Toolkit</div>
+                        <p>ISO 27001 requires documentation of policies, procedures and records. As a result of several consulting assignments, we have some of the best content available that covers all the requirements.</p>
+                        <p>Our documentation has the following salient features:</p>
+                        <ul class="list_style">
+                            <li>Alignment with all ISO 27001-documentation requirements</li>
+                            <li>Our experiences turned into documentation templates</li>
+                            <li>Project Tracking tools to support the implementation</li>
+                            <li>Q & A support</li>
+                        </ul>
+                        <p>Upon receiving your request, we will provide you further details.</p>
+                        <div class="btn_outer"><a href="contact-us.html" class="btn_main">Contact Us Now !</a></div>
+                    </div>
+                </div>
+                <div class="sec_box">
+                    <div class="sec_box_main bg3">
+                        <div class="title">Internal Audit</div>
+                        <p>An independent assessment helps to assess the state of compliance. Our internal audit methodology includes people, process, technology and measurements to assure and provide management the degree of ISO 27001 compliance. Typically 3-5 days is required to perform a comprehensive internal audit.</p>
+                        <p>Upon receiving your request, we will provide you further details.</p>
+                        <div class="btn_outer"><a href="contact-us.html" class="btn_main">Contact Us Now !</a></div>
+                    </div>
+                </div>
+                <div class="sec_box">
+                    <div class="sec_box_main bg4">
+                        <div class="title">Annual Risk Assessment</div>
+                        <p>Risk Assessment is a mandatory requirement for achieving and maintaining ISO 27001. We have one of the most comprehensive risk assessments that comprises asset, controls and security policy objective wise risk assessment.  Let us know if you are interested.</p>
+                        <p>Upon receiving your request, we will provide you further details.</p>
+                        <div class="btn_outer"><a href="contact-us.html" class="btn_main">Contact Us Now !</a></div>
+                    </div>
+                </div>
+                <div class="sec_box">
+                    <div class="sec_box_main bg5">
+                        <div class="title">Program Management</div>
+                        <p>Our consulting methodology experience has helped us to understand ... what it takes to design and maintain a successful ISO 27001 compliance. ISO 27001 Program managemen removes the compliance responsibility to an external team, whereas the management focuses on customer/business delivery.</p>
+                        <p>
+                              <p>
+                            We currently manage program management for customers who has one location to another set of customers who have more than 8 locations worldwide
+                        </p>
+                        </p>
+                        <p>Upon receiving your request, we will provide you further details.</p>
+                        <div class="btn_outer"><a href="contact-us.html" class="btn_main">Contact Us Now !</a></div>
+                    </div>
+                </div>
+                <div class="sec_box">
+                    <div class="sec_box_main bg6">
+                        <div class="title">Information Security ...measurement... System</div>
+                        <p>We have a successful framework for measurement of ISMS. The measurements checks ISMS objectives, as well as control wise objectives to provide you a scoring method applied. The measurements help the organisation provide a performance analysis and take actions proactively.</p>
+                      
+                        <p>Upon receiving your request, we will provide you further details.</p>
+                        <div class="btn_outer"><a href="contact-us.html" class="btn_main">Contact Us Now !</a></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+      <div class="section_cta_full" style="background-color:black;">
+    <div class="container"style="font-family:cambria" style="background-color:black">
+    <div class="box_half cta_col cta_left" >
+            <div class="cta_inner">
+                <div class="call_write" >
+                    <div class="text-lg"style="color:white""font-family:cambria" style="background-color:black">Call or write to us at :</div>
+                    <a href="mailto:info@esecurityaudit.com" class="email_text"style="color:white""font-family:cambria" style="background-color:black">info@esecurityaudit.com</a>
+                    <div class="text-lg"style="color:white""font-family:cambria" style="background-color:black">for proposal / roadmap / information </div>
+                </div>
+            </div>
+        </div>
+        <div class="box_half cta_col cta_right">
+            <div class="cta_inner">
+                <a href="contact-us.html" class="btn_main btn_lg"style="background-color:#66000000;color:white"class="btn_main"style="font-family:cambria">Contact Us Now !</a>
+            </div>
+        </div>
+    </div>
+</div>  
+</div>
+
+ <div style="background-color:#2f3133;"class="copyright_area">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <p style="font-family:cambria">.. 2020 www.esecurityaudit.com. All rights reserved | <a href="privacy-policy.html">Privacy Policy</a></p>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+    <!-- //Footer Area -->
+<script type="text/javascript" src="assets/js/jquery-3.3.1.min.js"></script>
+<script type="text/javascript" src="assets/js/coral.js"></script>
+<script type="text/javascript" src="assets/js/email_validation.js"></script>
+<script src="../code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+
+<script type="text/javascript">
+
+    $(document).ready(function(){
+        if($(window).width() < 991){
+        $(".arrow_phone").click(function(){
+        $(this).parent().find(".drop_menu").slideToggle();
+    });
+    }
+        });
+
+</script>
+
+
+
+
+
+
+</body>
+
+</html>]]></response>
+      <responseRedirected>false</responseRedirected>
+    </requestresponse>
+  </issue>
+  <issue>
+    <serialNumber>4238817292845524992</serialNumber>
+    <type>2097960</type>
+    <name><![CDATA[Path-relative style sheet import]]></name>
+    <host ip="109.203.126.59">https://esecurityaudit.com</host>
+    <path><![CDATA[/Team.html]]></path>
+    <location><![CDATA[/Team.html]]></location>
+    <severity>Information</severity>
+    <confidence>Tentative</confidence>
+    <issueBackground><![CDATA[<p>Path-relative style sheet import vulnerabilities arise when the following conditions hold:</p>
+<ol>
+<li>A response contains a style sheet import that uses a path-relative URL (for example, the page at "/original-path/file.php" might import "styles/main.css").</li><li>When handling requests, the application or platform tolerates superfluous path-like data following the original filename in the URL (for example, "/original-path/file.php/extra-junk/"). When superfluous data is added to the original URL, the application's response still contains a path-relative stylesheet import.</li><li>The response in condition 2 can be made to render in a browser's quirks mode, either because it has a missing or old doctype directive, or because it allows itself to be framed by a page under an attacker's control.</li>
+<li>When a browser requests the style sheet that is imported in the response from the modified URL (using the URL "/original-path/file.php/extra-junk/styles/main.css"), the application returns something other than the CSS response that was supposed to be imported. Given the behavior described in condition 2, this will typically be the same response that was originally returned in condition 1.</li><li>An attacker has a means of manipulating some text within the response in condition 4, for example because the application stores and displays some past input, or echoes some text within the current URL.</li></ol>
+<p>Given the above conditions, an attacker can execute CSS injection within the browser of the target user. The attacker can construct a URL that causes the victim's browser to import as CSS a different URL than normal, containing text that the attacker can manipulate.</p>
+<p>Being able to inject arbitrary CSS into the victim's browser may enable various attacks, including:</p>
+<ul>
+  <li>Executing arbitrary JavaScript using IE's expression() function.</li><li>Using CSS selectors to read parts of the HTML source, which may include sensitive data such as anti-CSRF tokens.</li>
+<li>Capturing any sensitive data within the URL query string by making a further style sheet import to a URL on the attacker's domain, and monitoring the incoming Referer header.</li></ul>]]></issueBackground>
+    <remediationBackground><![CDATA[<p>The root cause of the vulnerability can be resolved by not using path-relative URLs in style sheet imports. Aside from this, attacks can also be prevented by implementing all of the following defensive measures: </p>
+<ul><li>Setting the HTTP response header "X-Frame-Options: deny" in all responses. One method that an attacker can use to make a page render in quirks mode is to frame it within their own page that is rendered in quirks mode. Setting this header prevents the page from being framed.</li><li>Setting a modern doctype (e.g. "&lt;!doctype html&gt;") in all HTML responses. This prevents the page from being rendered in quirks mode (unless it is being framed, as described above).</li>
+<li>Setting the HTTP response header "X-Content-Type-Options: nosniff" in all responses. This prevents the browser from processing a non-CSS response as CSS, even if another page loads the response via a style sheet import.</li></ul>]]></remediationBackground>
+    <references><![CDATA[<ul><li><a href="https://portswigger.net/research/detecting-and-exploiting-path-relative-stylesheet-import-prssi-vulnerabilities">Detecting and exploiting path-relative stylesheet import (PRSSI) vulnerabilities</a></li></ul>]]></references>
+    <vulnerabilityClassifications><![CDATA[<ul><li><a href="https://cwe.mitre.org/data/definitions/16.html">CWE-16: Configuration</a></li><li><a href="https://capec.mitre.org/data/definitions/154.html">CAPEC-154: Resource Location Spoofing</a></li><li><a href="https://capec.mitre.org/data/definitions/468.html">CAPEC-468: Generic Cross-Browser Cross-Domain Theft</a></li></ul>]]></vulnerabilityClassifications>
+    <issueDetail><![CDATA[The application may be vulnerable to path-relative style sheet import (PRSSI) attacks. The response contains a path-relative style sheet import, and so condition 1 for an exploitable vulnerability is present (see issue background). The response can also be made to render in a browser's quirks mode. The page does not contain a doctype directive, and so it will always be rendered in quirks mode. Further, the response does not prevent itself from being framed, so an attacker can frame the response within a page that they control, to force it to be rendered in quirks mode. (Note that this technique is IE-specific and due to P3P restrictions might sometimes limit the impact of a successful attack.) This means that condition 3 for an exploitable vulnerability is probably present if condition 2 is present.<br><br>Burp was not able to confirm that the other conditions hold, and you should manually investigate this issue to confirm whether they do hold.]]></issueDetail>
+    <requestresponse>
+      <request method="GET" base64="false"><![CDATA[GET /Team.html HTTP/1.1
+Host: esecurityaudit.com
+Accept-Encoding: gzip, deflate, br
+Accept: */*
+Accept-Language: en-US;q=0.9,en;q=0.8
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36
+Connection: close
+Cache-Control: max-age=0
+Referer: https://esecurityaudit.com/
+
+]]></request>
+      <response base64="false"><![CDATA[HTTP/1.1 200 OK
+Date: Thu, 10 Jul 2025 07:30:35 GMT
+Server: Apache
+Last-Modified: Fri, 11 Sep 2020 12:10:40 GMT
+Accept-Ranges: bytes
+Content-Length: 15477
+Connection: close
+Content-Type: text/html
+
+
+
+
+<!DOCTYPE html>
+<html>
+
+
+<!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=UTF-8" /><!-- /Added by HTTrack -->
+<head>
+	<title>Team</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link href="https://fonts.googleapis.com/css?family=Heebo:300,400,500,700,800,900" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<link rel="stylesheet" type="text/css" href="assets/css/coral.css">
+<link rel="stylesheet" type="text/css" href="assets/css/coral.css">
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-5576870-1"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'UA-5576870-1');
+</script> </head>
+<style>
+body{
+    background-color: black;
+    color:white;
+}
+
+
+
+</style>
+<body>
+
+
+
+<body style="background-color:black;"class="inner_page services_page">
+
+<nav style="background-color:black;"class="top_header nav_full">
+		<div style="color:white;"class="container">
+			<span class="nav_action"><i></i></span>			
+			<a href="index.html" class="logo"><img src="images/esa.jpeg"></a>
+			<div class="menu_right">
+				<div class="top_sec">
+					<div class="top_group"style="font-family:cambria">
+						<a style="color:white;"href="mailto:info@esecurityaudit.com" class="email_top"><i class="icon_email"></i>info@esecurityaudit.com</a>
+					</div>
+					<div style="background-color:black;"class="top_group phone_no_box"style="font-family:cambria">
+                        <div style="background-color:black;"class="phone_box"style="font-family:cambria">
+                            <div style="background-color:black;"class="phone_active"style="font-family:cambria">
+                                <i class="icon_phone"style="font-family:cambria"></i> <div class="phone_no_data"style="font-family:cambria"><span style="color:white;"style="font-family:cambria">Bangalore</span> <a style="color:white;"href="tel:+91-80-41248838">+91-80-41248838</a></div>
+                            </div>
+                            <ul style="background-color:black;"class="phone_list"style="font-family:cambria">
+                                <li class="active"style="font-family:cambria"><span style="color:white;"style="font-family:cambria">Bangalore</span> <a style="color:white;"href="tel:+91-80-41248838">+91-80-41248838</a></li>
+                                <li style="font-family:cambria"><span style="color:white;"style="font-family:cambria">Chennai</span> <a style="color:white;"href="tel:+91-9790925722">+91-9790925722</a></li>
+                                <li style="font-family:cambria"><span style="color:white;">Muscat</span> <a style="color:white;"href="tel:+2307647334">+230-764-7334</a></li>
+                               
+                                <!-- <li><span>Indonesia -</span> <a href="tel:+628551032111">+62-8551032111</a></li> -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+				  <div style="font-family:cambria"class="main_navigation"style="font-size:180%">
+                    <span class="nav_close"style="font-family:cambria;font-size:60px"></span>
+                    <ul style="background-color:black;"class="main_menu">
+                        <li><a style="color:white;"href="index.html">Home</a></li>
+                        <li class="drop_menu_single"><a style="color:white;"href="#"style="color:white;"href="About-Us.html"style="font-family:cambria">Company</a>
+                            <div class="arrow_phone"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu single_row">
+                                <ul>
+                                    <li><a style="background-color:black;color:white;"href="About-Us.html"style="font-family:cambria">About-Us</a></li>
+                                    <li><a style="background-color:black;color:white;"href="Leadership.html"style="font-family:cambria">Leadership</a></li>
+                                    <li><a style="background-color:black;color:white;"href="Team.html"style="font-family:cambria">Team</a></li>
+                                    
+                                    <!-- <li><a href="consulting-methodologies.php">Consulting Methodologies</a></li> -->
+                                    
+                                </ul>
+                            </div>
+                        </li>
+                        <li><a style="color:white;"href="#"div class="topnav">Consulting Services</a>
+                
+                            <div style="color:white;"class="arrow_phone"style="font-family:cambria"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu"style="font-family:cambria">
+                                <ul>
+                                    <li><a style="color:white;"href="isms-iso-27001-consultancy.html"style="font-family:cambria">Information Security Management System (ISMS) - ISO 27001/ISO 27002</a></li>
+                                     <li><a style="color:white;"href="SOC1.html">SOC 1 Implementation <br>and Attestation Support</a></li>
+									<li><a style="color:white;"href="SOC2.html">SOC2 Implementation <br>and Attestation Support</a></li>
+                                
+                                    <li><a style="color:white;"href="cobit-consultancy.html">COBIT <br> Implementation </a></li>
+                                    <li><a style="color:white;"href="it-governance.html">IT Governance</a></li>
+                                    <li><a style="color:white;"href="erm-iso-31000-consultancy.html">Enterprise Risk Management - <br>ISO 31000/OCTAVE Implementation</a></li>
+                                    <li><a style="color:white;"href="integrated-management-system.html">Integrated <BR>Management System(IMS)</a></li>
+                                    <li><a style="color:white;"href="bcm-iso-22301-consultancy.html">Business Continuity Management System (BCMS) - ISO 22301</a></li>
+                                    
+                                </ul>
+                                <ul>
+                                    
+                                    <li><a style="color:white;"href="hipaa-consultancy.html">Health Insurance Portability <br>& Accountability Act</a></li>
+                                    <li><a style="color:white;"href="itsm-iso-20000-consultancy.html">IT Service Management - ISO 20000</a></li>
+                                    
+                                    <li><a style="color:white;"href="soc.html">Security Operation Center<br>Implementation</a></li>
+                                    <li><a style="color:white;"href="privacy-ISO27701-consultancy.html">Privacy Information Management System (PIMS) ISO 27701 - 2019</a></li>
+                                    <li><a style="color:white;"href="cloud-security-iso27017-consulting.html">Cloud Security - ISO 27017</a></li>
+                                    <li><a style="color:white;"href="gdpr_implementation.html">General Data Protection <br>Regulation(GDPR)</a></li>
+                                    <li><a style="color:white;"href="california-consumer-privacy-act.html">California Consumer Privacy Act (CCPA)</a></li>
+                                    <li><a style="color:white;"href="managed_compliance.html">Managed Compliance Services</a></li>
+                                    <!-- <li><a href="application-penetration-testing.php">Penetration<br>  Testing</a></li> -->
+                                <!--    <li><a href="hitrust_documentatioin_toolkit.php">HITRUST</a></li> -->
+                                    <li><a style="color:white;"href="nist-cyber-security-framework-consultancy.html">NIST - Cyber Security Framework (CSF) Consultancy</a></li>
+                                
+                                    <!-- <li><a href="pci-dss-consultancy.php">Payment Card Industry... <br>Data Security Standard</a></li> -->
+                                </ul>
+                                <ul>
+                                    <!-- <li><a href="itsm-iso-20000-consultancy.php">IT Service Management - ISO 20000</a></li>
+                                    <li><a href="cobit-consultancy.php">IT<br> Governance</a></li> -->
+                                    
+                                    
+                                    
+                                    <li><a style="color:white;"href="vapt.html">Vulnerability Assessement and Penetration<br> Testing</a></li>
+                                    <li><a style="color:white;"href="wapt.html">Web Application Security Assessment</a></li>
+                                    <li><a style="color:white;"href="cloud.html">Cloud Architecture Security</a></li>
+                                    <!-- <li><a href="application-penetration-testing.php">Penetration<br>  Testing</a></li> -->
+                                <!--    <li><a href="hitrust_documentatioin_toolkit.php">HITRUST</a></li> -->
+                                    <li><a style="color:white;"href="static_code.html">Static Code Review</a></li>
+                                
+                                </ul>
+                                
+                            </div>
+                        </li>
+                        <!-- <li><a href="#">Buy</a></li> -->
+                     <li class="drop_menu_single"><a style="color:white;"href="#"style="color:white;"href="News.html">News And Events</a>
+                            <div class="arrow_phone"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu single_row">
+                                <ul>
+                                    <li><a style="background-color:black;color:white;"href="security_news.html">Security News </a></li>
+                                    <li><a style="background-color:black;color:white;"href="Events.html">Events</a></li>
+                                    <!-- <li><a href="consulting-methodologies.php">Consulting Methodologies</a></li> -->
+                                   
+                                </ul>
+                            </div>
+                        </li>
+                        
+                        <li class="drop_menu_single"><a style="color:white;"href="#"style="color:white;"href="reference.html"style="font-family:cambria">Resources</a>
+                            <div class="arrow_phone"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu single_row">
+                                <ul>
+                                    <li><a style="background-color:black;color:white;"href="reference.html"style="font-family:cambria">Reference Document</a></li>
+                                    <!-- <li><a href="consulting-methodologies.php">Consulting Methodologies</a></li> -->
+                                    
+                                </ul>
+                            </div>
+                        </li>
+
+                        <li><a style="color:white;" href="our-clients.html"style="font-family:cambria">Clients</a></li>
+                        <li><a style="color:white;" href="contact-us.html"style="font-family:cambria">Contact Us</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav> 	<!-- banner -->
+    <div class="banner_inner bg_curve" style="background-image:url(images/newbw.jpg)">
+        <div class="container">
+            <div class="page_title_outer text_center"><h1 class="page_title"style="font-family:cambria">Our Team</h1></div>
+        </div>
+    </div>
+	
+</br>
+</br>
+</br>
+
+<div role="main" id="main-container" class="main-container container-fluid js-quickedit-main-content">
+<div class="row">
+<div class="col-sm-12 p-0">
+<a id="main-content"></a>
+<div class="region region-content">
+<div class="views-element-container form-group"><div class="container leadership-sections view view-_47-leadership-members- view-id-247_leadership_members_ view-display-id-page_1 js-view-dom-id-853b1d8beef2f9e2a169c87357deffb31e228b2fa59288b90cd32cde1b88329e">
+<div class="view-content">
+<div class="views-row"><div class="views-field views-field-nothing"><span class="field-content"><div class="col-sm-4 leadership-inner text-center">
+<div class="feature feature-8"><img class="img-circle" alt="Image" data-entity-type="" data-entity-uuid="" src="images/keshav-cpy.jpg" width="210" height="300"/><br/>
+<br/>
+<h2 span style =color:#f0a32d;font-size:28px>Keshav K</h2>
+<p span style=font-size:18px;>Sr. Network Security Consultant</p></div>
+</div></span></div></div>
+<div class="views-row"><div class="views-field views-field-nothing"><span class="field-content"><div class="col-sm-4 leadership-inner text-center">
+<div class="feature feature-8"><img class="img-circle" alt="Image" data-entity-type="" data-entity-uuid="" src="images/bhadra.jpg" height="300"/><br/>
+<br/>
+<h2 span style =color:#f0a32d;font-size:28px>Bhadra Menon </h2>
+<p span style=font-size:18px;>Information Security Consultant</p></div>
+</div></span></div></div>
+
+<div class="views-row"><div class="views-field views-field-nothing"><span class="field-content"><div class="col-sm-4 leadership-inner text-center">
+<div class="feature feature-8"><img class="img-circle" alt="Image" data-entity-type="" data-entity-uuid="" src="images/vijith1.jpg" width="230" height="300" /><br/>
+<br/>
+<h2 span style =color:#f0a32d;font-size:28px>Vijith K </h2>
+<p span style=font-size:18px;>Network Security Consultant</p></div><br/><br/>
+</div></span></div></div><br/>
+<br/>
+<div class="views-row"><div class="views-field views-field-nothing"><span class="field-content"><div class="col-sm-4 leadership-inner text-center">
+<div class="feature feature-8"><img class="img-circle" alt="Image" data-entity-type="" data-entity-uuid="" src="images/Sairam.jpeg" height="300"/><br/>
+<br/>
+<h2 span style =color:#f0a32d;font-size:28px>Sairam </h2>
+<p span style=font-size:18px;>Sr. Lead Auditor</p></div>
+</div></span></div></div>
+
+
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+
+<p>&nbsp;<p>&nbsp;<p>&nbsp;<p>&nbsp;<p>&nbsp;<p>&nbsp;<p>&nbsp;<p>&nbsp;<p>
+<!--footer-->
+<div style="background-color:#2f3133;"class="copyright_area">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <p style="font-family:cambria">.. 2020 www.esecurityaudit.com. All rights reserved | <a href="privacy-policy.html">Privacy Policy</a></p>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+	</div>
+	</div>
+    <!-- //Footer Area -->
+<script type="text/javascript" src="assets/js/jquery-3.3.1.min.js"></script>
+<script type="text/javascript" src="assets/js/coral.js"></script>
+<script type="text/javascript" src="assets/js/email_validation.js"></script>
+<script src="../code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+
+<script type="text/javascript">
+
+    $(document).ready(function(){
+        if($(window).width() < 991){
+        $(".arrow_phone").click(function(){
+        $(this).parent().find(".drop_menu").slideToggle();
+    });
+    }
+        });
+
+</script>
+
+
+
+
+
+
+</body>
+
+</html>]]></response>
+      <responseRedirected>false</responseRedirected>
+    </requestresponse>
+  </issue>
+  <issue>
+    <serialNumber>2573359904218221568</serialNumber>
+    <type>2097960</type>
+    <name><![CDATA[Path-relative style sheet import]]></name>
+    <host ip="109.203.126.59">https://esecurityaudit.com</host>
+    <path><![CDATA[/Leadership.html]]></path>
+    <location><![CDATA[/Leadership.html]]></location>
+    <severity>Information</severity>
+    <confidence>Tentative</confidence>
+    <issueBackground><![CDATA[<p>Path-relative style sheet import vulnerabilities arise when the following conditions hold:</p>
+<ol>
+<li>A response contains a style sheet import that uses a path-relative URL (for example, the page at "/original-path/file.php" might import "styles/main.css").</li><li>When handling requests, the application or platform tolerates superfluous path-like data following the original filename in the URL (for example, "/original-path/file.php/extra-junk/"). When superfluous data is added to the original URL, the application's response still contains a path-relative stylesheet import.</li><li>The response in condition 2 can be made to render in a browser's quirks mode, either because it has a missing or old doctype directive, or because it allows itself to be framed by a page under an attacker's control.</li>
+<li>When a browser requests the style sheet that is imported in the response from the modified URL (using the URL "/original-path/file.php/extra-junk/styles/main.css"), the application returns something other than the CSS response that was supposed to be imported. Given the behavior described in condition 2, this will typically be the same response that was originally returned in condition 1.</li><li>An attacker has a means of manipulating some text within the response in condition 4, for example because the application stores and displays some past input, or echoes some text within the current URL.</li></ol>
+<p>Given the above conditions, an attacker can execute CSS injection within the browser of the target user. The attacker can construct a URL that causes the victim's browser to import as CSS a different URL than normal, containing text that the attacker can manipulate.</p>
+<p>Being able to inject arbitrary CSS into the victim's browser may enable various attacks, including:</p>
+<ul>
+  <li>Executing arbitrary JavaScript using IE's expression() function.</li><li>Using CSS selectors to read parts of the HTML source, which may include sensitive data such as anti-CSRF tokens.</li>
+<li>Capturing any sensitive data within the URL query string by making a further style sheet import to a URL on the attacker's domain, and monitoring the incoming Referer header.</li></ul>]]></issueBackground>
+    <remediationBackground><![CDATA[<p>The root cause of the vulnerability can be resolved by not using path-relative URLs in style sheet imports. Aside from this, attacks can also be prevented by implementing all of the following defensive measures: </p>
+<ul><li>Setting the HTTP response header "X-Frame-Options: deny" in all responses. One method that an attacker can use to make a page render in quirks mode is to frame it within their own page that is rendered in quirks mode. Setting this header prevents the page from being framed.</li><li>Setting a modern doctype (e.g. "&lt;!doctype html&gt;") in all HTML responses. This prevents the page from being rendered in quirks mode (unless it is being framed, as described above).</li>
+<li>Setting the HTTP response header "X-Content-Type-Options: nosniff" in all responses. This prevents the browser from processing a non-CSS response as CSS, even if another page loads the response via a style sheet import.</li></ul>]]></remediationBackground>
+    <references><![CDATA[<ul><li><a href="https://portswigger.net/research/detecting-and-exploiting-path-relative-stylesheet-import-prssi-vulnerabilities">Detecting and exploiting path-relative stylesheet import (PRSSI) vulnerabilities</a></li></ul>]]></references>
+    <vulnerabilityClassifications><![CDATA[<ul><li><a href="https://cwe.mitre.org/data/definitions/16.html">CWE-16: Configuration</a></li><li><a href="https://capec.mitre.org/data/definitions/154.html">CAPEC-154: Resource Location Spoofing</a></li><li><a href="https://capec.mitre.org/data/definitions/468.html">CAPEC-468: Generic Cross-Browser Cross-Domain Theft</a></li></ul>]]></vulnerabilityClassifications>
+    <issueDetail><![CDATA[The application may be vulnerable to path-relative style sheet import (PRSSI) attacks. The response contains a path-relative style sheet import, and so condition 1 for an exploitable vulnerability is present (see issue background). The response can also be made to render in a browser's quirks mode. Although the page contains a modern doctype directive, the response does not prevent itself from being framed. An attacker can frame the response within a page that they control, to force it to be rendered in quirks mode. (Note that this technique is IE-specific and due to P3P restrictions might sometimes limit the impact of a successful attack.) This means that condition 3 for an exploitable vulnerability is probably present if condition 2 is present.<br><br>Burp was not able to confirm that the other conditions hold, and you should manually investigate this issue to confirm whether they do hold.]]></issueDetail>
+    <requestresponse>
+      <request method="GET" base64="false"><![CDATA[GET /Leadership.html HTTP/1.1
+Host: esecurityaudit.com
+Accept-Encoding: gzip, deflate, br
+Accept: */*
+Accept-Language: en-US;q=0.9,en;q=0.8
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36
+Connection: close
+Cache-Control: max-age=0
+Referer: https://esecurityaudit.com/
+
+]]></request>
+      <response base64="false"><![CDATA[HTTP/1.1 200 OK
+Date: Thu, 10 Jul 2025 07:30:29 GMT
+Server: Apache
+Last-Modified: Fri, 11 Sep 2020 12:39:23 GMT
+Accept-Ranges: bytes
+Content-Length: 13484
+Connection: close
+Content-Type: text/html
+
+<!DOCTYPE html>
+<html>
+
+
+<!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=UTF-8" /><!-- /Added by HTTrack -->
+<head>
+    <title>Leadership</title>
+    <meta name="Description" content="Principal Consultant"> 
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link href="https://fonts.googleapis.com/css?family=Heebo:300,400,500,700,800,900" rel="stylesheet">
+<link rel="stylesheet" type="text/css" href="assets/css/coral.css">
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-5576870-1"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'UA-5576870-1');
+</script> </head>
+<style>
+body{
+    background-color: black;
+    color:white;
+}
+
+
+</style>
+
+
+</head>
+
+<body style="background-color:black;"class="home_page">
+<nav style="background-color:black;"class="top_header nav_full">
+        <div style="color:white;"class="container"style="font-size:280px">
+
+            <span class ="nav_action"><i></i></span>          
+            <a href="index.html" class="logo"><img src="images/esa.jpeg"></a>
+    
+            <div class="menu_right">
+                <div class="top_sec">
+                    <div class="top_group" style="font-family:cambria;">
+                        <a style="color:white;" href="mailto:info@esecurityaudit.com"  class="email_top"><i  class="icon_email"></i>info@esecurityaudit.com</a>
+                    </div>
+                  <div style="background-color:black;"class="top_group phone_no_box"style="font-family:cambria">
+                        <div style="background-color:black;"class="phone_box"style="font-family:cambria">
+                            <div style="background-color:black;"class="phone_active"style="font-family:cambria">
+                                <i class="icon_phone"style="font-family:cambria"></i> <div class="phone_no_data"style="font-family:cambria"><span style="color:white;"style="font-family:cambria">Bangalore</span> <a style="color:white;"href="tel:+91-80-41248838">+91-80-41248838</a></div>
+                            </div>
+                            
+
+                            <ul style="background-color:black;"class="phone_list"style="font-family:cambria">
+                                <li class="active"style="font-family:cambria"><span style="color:white;"style="font-family:cambria">Bangalore</span> <a style="color:white;"href="tel:+91-80-41248838">+91-80-41248838</a></li>
+                                
+                                <li style="font-family:cambria"><span style="color:white;"style="font-family:cambria">Chennai</span> <a style="color:white;"href="tel:+91-9790925722">+91-9790925722</a></li>
+                                <li style="font-family:cambria"><span style="color:white;">Muscat</span> <a style="color:white;"href="tel:+2307647334">+230-764-7334</a></li>
+                               
+ 
+                                <!-- <li><span>Indonesia -</span> <a href="tel:+628551032111">+62-8551032111</a></li> -->
+                            </ul>
+                            
+                                               
+
+                        </div>
+                    </div>
+                </div>
+                <div style="font-family:cambria"class="main_navigation"style="font-size:180%">
+                    <span class="nav_close"style="font-family:cambria;font-size:60px"></span>
+                    <ul style="background-color:black;"class="main_menu">
+                        <li><a style="color:white;"href="index.html">Home</a></li>
+                        <li class="drop_menu_single"><a style="color:white;"href="#"style="color:white;"href="About-Us.html"style="font-family:cambria">Company</a>
+                            <div class="arrow_phone"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu single_row">
+                                <ul>
+                                    <li><a style="background-color:black;color:white;"href="About-Us.html"style="font-family:cambria">About-Us</a></li>
+                                    <li><a style="background-color:black;color:white;"href="Leadership.html"style="font-family:cambria">Leadership</a></li>
+                                    <li><a style="background-color:black;color:white;"href="Team.html"style="font-family:cambria">Team</a></li>
+                                    
+                                    <!-- <li><a href="consulting-methodologies.php">Consulting Methodologies</a></li> -->
+                                    
+                                </ul>
+                            </div>
+                        </li>
+                        <li><a style="color:white;"href="#"div class="topnav">Consulting Services</a>
+                
+                            <div style="color:white;"class="arrow_phone"style="font-family:cambria"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu"style="font-family:cambria">
+                                <ul>
+                                    <li><a style="color:white;"href="isms-iso-27001-consultancy.html"style="font-family:cambria">Information Security Management System (ISMS) - ISO 27001/ISO 27002</a></li>
+                                    <li><a style="color:white;"href="SOC1.html">SOC 1 Implementation <br>and Attestation Support</a></li>
+									<li><a style="color:white;"href="SOC2.html">SOC2 Implementation <br>and Attestation Support</a></li>
+                                
+                                    <li><a style="color:white;"href="cobit-consultancy.html">COBIT <br> Implementation </a></li>
+                                    <li><a style="color:white;"href="it-governance.html">IT Governance</a></li>
+                                    <li><a style="color:white;"href="erm-iso-31000-consultancy.html">Enterprise Risk Management - <br>ISO 31000/OCTAVE Implementation</a></li>
+                                    <li><a style="color:white;"href="integrated-management-system.html">Integrated <BR>Management System(IMS)</a></li>
+                                    <li><a style="color:white;"href="bcm-iso-22301-consultancy.html">Business Continuity Management System (BCMS) - ISO 22301</a></li>
+                                   
+                                </ul>
+                                <ul>
+                                    
+                                     <li><a style="color:white;"href="hipaa-consultancy.html">Health Insurance Portability <br>& Accountability Act</a></li>
+                                    <li><a style="color:white;"href="itsm-iso-20000-consultancy.html">IT Service Management - ISO 20000</a></li>
+                                    
+                                    <li><a style="color:white;"href="soc.html">Security Operation Center<br>Implementation</a></li>
+                                    <li><a style="color:white;"href="privacy-ISO27701-consultancy.html">Privacy Information Management System (PIMS) ISO 27701 - 2019</a></li>
+                                    <li><a style="color:white;"href="cloud-security-iso27017-consulting.html">Cloud Security - ISO 27017</a></li>
+                                    <li><a style="color:white;"href="gdpr_implementation.html">General Data Protection <br>Regulation(GDPR)</a></li>
+                                    <li><a style="color:white;"href="california-consumer-privacy-act.html">California Consumer Privacy Act (CCPA)</a></li>
+                                    <li><a style="color:white;"href="managed_compliance.html">Managed Compliance Services</a></li>
+                                    <!-- <li><a href="application-penetration-testing.php">Penetration<br>  Testing</a></li> -->
+                                <!--    <li><a href="hitrust_documentatioin_toolkit.php">HITRUST</a></li> -->
+                                    <li><a style="color:white;"href="nist-cyber-security-framework-consultancy.html">NIST - Cyber Security Framework (CSF) Consultancy</a></li>
+                                
+                                    <!-- <li><a href="pci-dss-consultancy.php">Payment Card Industry... <br>Data Security Standard</a></li> -->
+                                </ul>
+                                <ul>
+                                    <!-- <li><a href="itsm-iso-20000-consultancy.php">IT Service Management - ISO 20000</a></li>
+                                    <li><a href="cobit-consultancy.php">IT<br> Governance</a></li> -->
+                                    
+                                    
+                                    
+                                    <li><a style="color:white;"href="vapt.html">Vulnerability Assessement and Penetration<br> Testing</a></li>
+                                    <li><a style="color:white;"href="wapt.html">Web Application Security Assessment</a></li>
+                                    <li><a style="color:white;"href="cloud.html">Cloud Architecture Security</a></li>
+                                    <!-- <li><a href="application-penetration-testing.php">Penetration<br>  Testing</a></li> -->
+                                <!--    <li><a href="hitrust_documentatioin_toolkit.php">HITRUST</a></li> -->
+                                    <li><a style="color:white;"href="static_code.html">Static Code Review</a></li>
+                                
+                                </ul>
+                                
+                            </div>
+                        </li>
+                        <!-- <li><a href="#">Buy</a></li> -->
+                        <li class="drop_menu_single"><a style="color:white;"href="#"style="color:white;"href="News.html">News And Events</a>
+                            <div class="arrow_phone"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu single_row">
+                                <ul>
+                                    <li><a style="background-color:black;color:white;"href="security_news.html">Security News </a></li>
+                                    <li><a style="background-color:black;color:white;"href="Events.html">Events</a></li>
+                                    <!-- <li><a href="consulting-methodologies.php">Consulting Methodologies</a></li> -->
+                                   
+                                </ul>
+                            </div>
+                        </li>
+                        
+                        <li class="drop_menu_single"><a style="color:white;"href="#"style="color:white;"href="reference.html"style="font-family:cambria">Resources</a>
+                            <div class="arrow_phone"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu single_row">
+                                <ul>
+                                    <li><a style="background-color:black;color:white;"href="reference.html"style="font-family:cambria">Reference Document</a></li>
+                                    <!-- <li><a href="consulting-methodologies.php">Consulting Methodologies</a></li> -->
+                                    
+                                </ul>
+                            </div>
+                        </li>
+
+                        <li><a style="color:white;" href="our-clients.html"style="font-family:cambria">Clients</a></li>
+                        <li><a style="color:white;" href="contact-us.html"style="font-family:cambria">Contact Us</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+     <!-- //banner -->
+     
+    <div class="section_main">
+
+        <div class="container"style="font-family:cambria">
+
+           
+
+
+
+            
+
+
+            <h1 style="color:white;"class="heading">Leadership</h1>
+
+            
+
+
+
+                
+<div class="row">
+  <div class="column">
+    <img src="images/Slide1.png" alt="ESA" width="625" height="360">
+  </div>
+  <div class="column">
+    <img src="images/Slide2.png" alt="ESA" width="625" height="360">
+  </div>
+  
+</div>
+
+                
+            
+
+			
+                
+                    
+                
+<p>&nbsp;<p>&nbsp;<p>&nbsp;<p>&nbsp;<p>&nbsp;<p>&nbsp;<p>&nbsp;<p>&nbsp;<p>
+</div>
+</div>
+
+    <!-- //focus Area -->
+
+
+<div style="background-color:#2f3133;"class="copyright_area">
+        <div class="container"style="font-family:cambria;">
+            <div class="row">
+                <div class="col-md-6">
+                    <p>.. 2020 www.esecurityaudit.com. All rights reserved | <a href="privacy-policy.html">Privacy Policy</a></p>
+                </div>
+                </div>
+        </div>
+    </div>
+    <!-- //Footer Area -->
+<script type="text/javascript" src="assets/js/jquery-3.3.1.min.js"></script>
+<script type="text/javascript" src="assets/js/coral.js"></script>
+<script type="text/javascript" src="assets/js/email_validation.js"></script>
+<script src="../code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+
+<script type="text/javascript">
+
+    $(document).ready(function(){
+        if($(window).width() < 991){
+        $(".arrow_phone").click(function(){
+        $(this).parent().find(".drop_menu").slideToggle();
+    });
+    }
+        });
+
+</script>
+
+
+
+
+
+</body>
+
+
+</html>
+  ]]></response>
+      <responseRedirected>false</responseRedirected>
+    </requestresponse>
+  </issue>
+  <issue>
+    <serialNumber>444906722555613184</serialNumber>
+    <type>2097960</type>
+    <name><![CDATA[Path-relative style sheet import]]></name>
+    <host ip="109.203.126.59">https://esecurityaudit.com</host>
+    <path><![CDATA[/About-Us.html]]></path>
+    <location><![CDATA[/About-Us.html]]></location>
+    <severity>Information</severity>
+    <confidence>Tentative</confidence>
+    <issueBackground><![CDATA[<p>Path-relative style sheet import vulnerabilities arise when the following conditions hold:</p>
+<ol>
+<li>A response contains a style sheet import that uses a path-relative URL (for example, the page at "/original-path/file.php" might import "styles/main.css").</li><li>When handling requests, the application or platform tolerates superfluous path-like data following the original filename in the URL (for example, "/original-path/file.php/extra-junk/"). When superfluous data is added to the original URL, the application's response still contains a path-relative stylesheet import.</li><li>The response in condition 2 can be made to render in a browser's quirks mode, either because it has a missing or old doctype directive, or because it allows itself to be framed by a page under an attacker's control.</li>
+<li>When a browser requests the style sheet that is imported in the response from the modified URL (using the URL "/original-path/file.php/extra-junk/styles/main.css"), the application returns something other than the CSS response that was supposed to be imported. Given the behavior described in condition 2, this will typically be the same response that was originally returned in condition 1.</li><li>An attacker has a means of manipulating some text within the response in condition 4, for example because the application stores and displays some past input, or echoes some text within the current URL.</li></ol>
+<p>Given the above conditions, an attacker can execute CSS injection within the browser of the target user. The attacker can construct a URL that causes the victim's browser to import as CSS a different URL than normal, containing text that the attacker can manipulate.</p>
+<p>Being able to inject arbitrary CSS into the victim's browser may enable various attacks, including:</p>
+<ul>
+  <li>Executing arbitrary JavaScript using IE's expression() function.</li><li>Using CSS selectors to read parts of the HTML source, which may include sensitive data such as anti-CSRF tokens.</li>
+<li>Capturing any sensitive data within the URL query string by making a further style sheet import to a URL on the attacker's domain, and monitoring the incoming Referer header.</li></ul>]]></issueBackground>
+    <remediationBackground><![CDATA[<p>The root cause of the vulnerability can be resolved by not using path-relative URLs in style sheet imports. Aside from this, attacks can also be prevented by implementing all of the following defensive measures: </p>
+<ul><li>Setting the HTTP response header "X-Frame-Options: deny" in all responses. One method that an attacker can use to make a page render in quirks mode is to frame it within their own page that is rendered in quirks mode. Setting this header prevents the page from being framed.</li><li>Setting a modern doctype (e.g. "&lt;!doctype html&gt;") in all HTML responses. This prevents the page from being rendered in quirks mode (unless it is being framed, as described above).</li>
+<li>Setting the HTTP response header "X-Content-Type-Options: nosniff" in all responses. This prevents the browser from processing a non-CSS response as CSS, even if another page loads the response via a style sheet import.</li></ul>]]></remediationBackground>
+    <references><![CDATA[<ul><li><a href="https://portswigger.net/research/detecting-and-exploiting-path-relative-stylesheet-import-prssi-vulnerabilities">Detecting and exploiting path-relative stylesheet import (PRSSI) vulnerabilities</a></li></ul>]]></references>
+    <vulnerabilityClassifications><![CDATA[<ul><li><a href="https://cwe.mitre.org/data/definitions/16.html">CWE-16: Configuration</a></li><li><a href="https://capec.mitre.org/data/definitions/154.html">CAPEC-154: Resource Location Spoofing</a></li><li><a href="https://capec.mitre.org/data/definitions/468.html">CAPEC-468: Generic Cross-Browser Cross-Domain Theft</a></li></ul>]]></vulnerabilityClassifications>
+    <issueDetail><![CDATA[The application may be vulnerable to path-relative style sheet import (PRSSI) attacks. The response contains a path-relative style sheet import, and so condition 1 for an exploitable vulnerability is present (see issue background). The response can also be made to render in a browser's quirks mode. The page does not contain a doctype directive, and so it will always be rendered in quirks mode. Further, the response does not prevent itself from being framed, so an attacker can frame the response within a page that they control, to force it to be rendered in quirks mode. (Note that this technique is IE-specific and due to P3P restrictions might sometimes limit the impact of a successful attack.) This means that condition 3 for an exploitable vulnerability is probably present if condition 2 is present.<br><br>Burp was not able to confirm that the other conditions hold, and you should manually investigate this issue to confirm whether they do hold.]]></issueDetail>
+    <requestresponse>
+      <request method="GET" base64="false"><![CDATA[GET /About-Us.html HTTP/1.1
+Host: esecurityaudit.com
+Accept-Encoding: gzip, deflate, br
+Accept: */*
+Accept-Language: en-US;q=0.9,en;q=0.8
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36
+Connection: close
+Cache-Control: max-age=0
+Referer: https://esecurityaudit.com/
+
+]]></request>
+      <response base64="false"><![CDATA[HTTP/1.1 200 OK
+Date: Thu, 10 Jul 2025 07:30:25 GMT
+Server: Apache
+Last-Modified: Sat, 12 Sep 2020 06:02:40 GMT
+Accept-Ranges: bytes
+Content-Length: 14398
+Connection: close
+Content-Type: text/html
+
+
+
+
+
+
+<!DOCTYPE html>
+
+<html>
+
+
+
+<!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=UTF-8" /><!-- /Added by HTTrack -->
+<head>
+
+  <title>ESA </title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link href="https://fonts.googleapis.com/css?family=Heebo:300,400,500,700,800,900" rel="stylesheet">
+<link rel="stylesheet" type="text/css" href="assets/css/coral.css">
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-5576870-1"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'UA-5576870-1');
+</script> 
+</head>
+<style>
+body{
+    background-color: #404040;
+    color:white;
+}
+</style>
+
+<body style="background-color:black;"class="inner_page services_page">
+
+
+<nav style="background-color:black;"class="top_header nav_full">
+    <div class="container">
+      <span class="nav_action"><i></i></span>     
+      <a href="index.html" class="logo"><img src="images/esa.jpeg"></a>
+      <div class="menu_right">
+        <div class="top_sec">
+          <div class="top_group">
+          <a style="color:white;" href="mailto:info@esecurityaudit.com"  class="email_top"><i  class="icon_email"></i>info@esecurityaudit.com</a>
+          </div>
+          <div style="background-color:black;"class="top_group phone_no_box"style="font-family:cambria">
+                        <div style="background-color:black;"class="phone_box"style="font-family:cambria">
+                            <div style="background-color:black;"class="phone_active"style="font-family:cambria">
+                                <i class="icon_phone"style="font-family:cambria"></i> <div class="phone_no_data"style="font-family:cambria"><span style="color:white;"style="font-family:cambria">Bangalore</span> <a style="color:white;"href="tel:+91-80-41248838">+91-80-41248838</a></div>
+                            </div>
+              
+
+                            <ul style="background-color:black;"class="phone_list"style="font-family:cambria">
+                                <li class="active"style="font-family:cambria"><span style="color:white;"style="font-family:cambria">Bangalore</span> <a style="color:white;"href="tel:+91-80-41248838">+91-80-41248838</a></li>
+                                
+                <li style="font-family:cambria"><span style="color:white;"style="font-family:cambria">Chennai</span> <a style="color:white;"href="tel:+91-9790925722">+91-9790925722</a></li>
+                                <li style="font-family:cambria"><span style="color:white;">Muscat</span> <a style="color:white;"href="tel:+2307647334">+230-764-7334</a></li>
+                               
+ 
+                <!-- <li><span>Indonesia -</span> <a href="tel:+628551032111">+62-8551032111</a></li> -->
+                            </ul>
+              
+                         
+
+                        </div>
+                    </div>
+                </div>
+        <div style="font-family:cambria"class="main_navigation"style="font-size:180%">
+                    <span class="nav_close"style="font-family:cambria;font-size:60px"></span>
+                    <ul style="background-color:black;"class="main_menu">
+                        <li><a style="color:white;"href="index.html">Home</a></li>
+                       
+<li class="drop_menu_single"><a style="color:white;"href="#"style="color:white;"href="About-Us.html"style="font-family:cambria">Company</a>
+                            <div class="arrow_phone"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu single_row">
+                                <ul>
+                                    <li><a style="background-color:black;color:white;"href="About-Us.html"style="font-family:cambria">About-Us</a></li>
+                                    <li><a style="background-color:black;color:white;"href="Leadership.html"style="font-family:cambria">Leadership</a></li>
+                  <li><a style="background-color:black;color:white;"href="Team.html"style="font-family:cambria">Team</a></li>
+                                    
+                                    <!-- <li><a href="consulting-methodologies.php">Consulting Methodologies</a></li> -->
+                                    
+                                </ul>
+                            </div>
+                        </li>
+                        <li><a style="color:white;"href="#"div class="topnav">Consulting Services</a>
+                
+                            <div style="color:white;"class="arrow_phone"style="font-family:cambria"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu"style="font-family:cambria">
+                                <ul>
+                                    <li><a style="color:white;"href="isms-iso-27001-consultancy.html"style="font-family:cambria">Information Security Management System (ISMS) - ISO 27001/ISO 27002</a></li>
+                                     <li><a style="color:white;"href="SOC1.html">SOC 1 Implementation <br>and Attestation Support</a></li>
+									<li><a style="color:white;"href="SOC2.html">SOC2 Implementation <br>and Attestation Support</a></li>
+                                
+                                    <li><a style="color:white;"href="cobit-consultancy.html">COBIT <br> Implementation </a></li>
+                                    <li><a style="color:white;"href="it-governance.html">IT Governance</a></li>
+                                    <li><a style="color:white;"href="erm-iso-31000-consultancy.html">Enterprise Risk Management - <br>ISO 31000/OCTAVE Implementation</a></li>
+                                    <li><a style="color:white;"href="integrated-management-system.html">Integrated <BR>Management System(IMS)</a></li>
+                                    <li><a style="color:white;"href="bcm-iso-22301-consultancy.html">Business Continuity Management System (BCMS) - ISO 22301</a></li>
+                                
+                                </ul>
+                                <ul>
+                                    
+                                        <li><a style="color:white;"href="hipaa-consultancy.html">Health Insurance Portability <br>& Accountability Act</a></li>
+                                    <li><a style="color:white;"href="itsm-iso-20000-consultancy.html">IT Service Management - ISO 20000</a></li>
+                                    
+                                    <li><a style="color:white;"href="soc.html">Security Operation Center<br>Implementation</a></li>
+                                    <li><a style="color:white;"href="privacy-ISO27701-consultancy.html">Privacy Information Management System (PIMS) ISO 27701 - 2019</a></li>
+                                    <li><a style="color:white;"href="cloud-security-iso27017-consulting.html">Cloud Security - ISO 27017</a></li>
+                                    <li><a style="color:white;"href="gdpr_implementation.html">General Data Protection <br>Regulation(GDPR)</a></li>
+                                    <li><a style="color:white;"href="california-consumer-privacy-act.html">California Consumer Privacy Act (CCPA)</a></li>
+                                    <li><a style="color:white;"href="managed_compliance.html">Managed Compliance Services</a></li>
+                                    <!-- <li><a href="application-penetration-testing.php">Penetration<br>  Testing</a></li> -->
+                                <!--    <li><a href="hitrust_documentatioin_toolkit.php">HITRUST</a></li> -->
+                                    <li><a style="color:white;"href="nist-cyber-security-framework-consultancy.html">NIST - Cyber Security Framework (CSF) Consultancy</a></li>
+                                
+                                    <!-- <li><a href="pci-dss-consultancy.php">Payment Card Industry... <br>Data Security Standard</a></li> -->
+                                </ul>
+                                <ul>
+                                    <!-- <li><a href="itsm-iso-20000-consultancy.php">IT Service Management - ISO 20000</a></li>
+                                    <li><a href="cobit-consultancy.php">IT<br> Governance</a></li> -->
+                                    
+                                    
+                                    
+                                    <li><a style="color:white;"href="vapt.html">Vulnerability Assessement and <br>Penetration Testing</a></li>
+                                    <li><a style="color:white;"href="wapt.html">Web Application Security Assessment</a></li>
+                                    <li><a style="color:white;"href="cloud.html">Cloud Architecture Security</a></li>
+                                    <!-- <li><a href="application-penetration-testing.php">Penetration<br>  Testing</a></li> -->
+                                <!--    <li><a href="hitrust_documentatioin_toolkit.php">HITRUST</a></li> -->
+                                    <li><a style="color:white;"href="static_code.html">Static Code Review</a></li>
+                                
+                                </ul>
+                                
+                            </div>
+                        </li>
+                        <!-- <li><a href="#">Buy</a></li> -->
+                         <li class="drop_menu_single"><a style="color:white;"href="#"style="color:white;"href="News.html">News And Events</a>
+                            <div class="arrow_phone"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu single_row">
+                                <ul>
+                                    <li><a style="background-color:black;color:white;"href="security_news.html">Security News </a></li>
+                                    <li><a style="background-color:black;color:white;"href="Events.html">Events</a></li>
+                                    <!-- <li><a href="consulting-methodologies.php">Consulting Methodologies</a></li> -->
+                                   
+                                </ul>
+                            </div>
+                        </li>
+                        
+                        <li class="drop_menu_single"><a style="color:white;"href="#"style="color:white;"href="reference.html"style="font-family:cambria">Resources</a>
+                            <div class="arrow_phone"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu single_row">
+                                <ul>
+                                    <li><a style="background-color:black;color:white;"href="reference.html"style="font-family:cambria">Reference Document</a></li>
+                                    <!-- <li><a href="consulting-methodologies.php">Consulting Methodologies</a></li> -->
+                                    
+                                </ul>
+                            </div>
+                        </li>
+
+
+                        <li><a style="color:white;" href="our-clients.html"style="font-family:cambria">Clients</a></li>
+                        <li><a style="color:white;" href="contact-us.html"style="font-family:cambria">Contact Us</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+	 <div class="banner_inner bg_curve" style="background-image:url(images/newbw.jpg)">
+        <div class="container">
+            <div class="page_title_outer text_center"><h1 class="page_title"style="font-family:cambria">Company Overview</h1></div>
+        </div>
+    </div>
+
+
+ <!--focus area-->
+ <div class="section_main">
+		<div class="container"style="font-family:cambria">
+            <div class="about_top clear_after">
+                <div class="box_half">
+                    <div class="about_left">
+                        <div class="heading" style="color:white""font-family:cambria">About Us </div>
+                        <div class="service_text"style="color:white""font-family:cambria">
+						 <p style="color:white;"class="text_md" style="font-family:cambria">Esecurity Audit has been an empanelled consulting company for many multi national companies and government entities. Due to our seamless effort, ESA is preferred as security consulting partner for leading certification bodies and possess many professionally qualified consultants. We serve more than 300 customers across India and other countries. 
+</div>
+                    
+					</div>
+					
+					
+                </div>
+			                
+                <div class="box_half">
+                    <div class="about_right"><img src="images/about us.svg" alt="ESA" width="100" height="300"></div>
+                </div>
+            </div>
+			 <div class="box_text text_center"style="font-family:cambria;">
+                <div style="color:white;"class="text_md"style="font-family:cambria">Our consulting services helps you to integrate governance best practices  and to align IT with your business goals .
+We help to improve control of IT effectiveness and efficiency and enables IT agility to respond to changing business needs.Enhances IT alignment with business objectives to strengthen business values.</div>
+            </div>
+		</div>
+    </div>
+
+           
+
+
+<!-- Footer Area -->
+
+      
+      
+  <div style="background-color:#2f3133;"class="copyright_area">
+    <div class="container"style="font-family:cambria;">
+      <div class="row">
+        <div class="col-md-6">
+          <p>.. 2020 www.esecurityaudit.com. All rights reserved | <a href="privacy-policy.html">Privacy Policy</a></p>
+        </div>
+        </div>
+    </div>
+  </div>
+    <!-- //Footer Area -->
+<script type="text/javascript" src="assets/js/jquery-3.3.1.min.js"></script>
+<script type="text/javascript" src="assets/js/coral.js"></script>
+<script type="text/javascript" src="assets/js/email_validation.js"></script>
+<script src="../code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+
+<script type="text/javascript">
+
+  $(document).ready(function(){
+    if($(window).width() < 991){
+      $(".arrow_phone").click(function(){
+        $(this).parent().find(".drop_menu").slideToggle();
+    });
+    }
+      });
+
+</script>
+
+
+
+
+
+</body>
+
+
+</html>]]></response>
+      <responseRedirected>false</responseRedirected>
+    </requestresponse>
+  </issue>
+  <issue>
+    <serialNumber>1760380539813053440</serialNumber>
+    <type>2097960</type>
+    <name><![CDATA[Path-relative style sheet import]]></name>
+    <host ip="109.203.126.59">https://esecurityaudit.com</host>
+    <path><![CDATA[/index.html]]></path>
+    <location><![CDATA[/index.html]]></location>
+    <severity>Information</severity>
+    <confidence>Tentative</confidence>
+    <issueBackground><![CDATA[<p>Path-relative style sheet import vulnerabilities arise when the following conditions hold:</p>
+<ol>
+<li>A response contains a style sheet import that uses a path-relative URL (for example, the page at "/original-path/file.php" might import "styles/main.css").</li><li>When handling requests, the application or platform tolerates superfluous path-like data following the original filename in the URL (for example, "/original-path/file.php/extra-junk/"). When superfluous data is added to the original URL, the application's response still contains a path-relative stylesheet import.</li><li>The response in condition 2 can be made to render in a browser's quirks mode, either because it has a missing or old doctype directive, or because it allows itself to be framed by a page under an attacker's control.</li>
+<li>When a browser requests the style sheet that is imported in the response from the modified URL (using the URL "/original-path/file.php/extra-junk/styles/main.css"), the application returns something other than the CSS response that was supposed to be imported. Given the behavior described in condition 2, this will typically be the same response that was originally returned in condition 1.</li><li>An attacker has a means of manipulating some text within the response in condition 4, for example because the application stores and displays some past input, or echoes some text within the current URL.</li></ol>
+<p>Given the above conditions, an attacker can execute CSS injection within the browser of the target user. The attacker can construct a URL that causes the victim's browser to import as CSS a different URL than normal, containing text that the attacker can manipulate.</p>
+<p>Being able to inject arbitrary CSS into the victim's browser may enable various attacks, including:</p>
+<ul>
+  <li>Executing arbitrary JavaScript using IE's expression() function.</li><li>Using CSS selectors to read parts of the HTML source, which may include sensitive data such as anti-CSRF tokens.</li>
+<li>Capturing any sensitive data within the URL query string by making a further style sheet import to a URL on the attacker's domain, and monitoring the incoming Referer header.</li></ul>]]></issueBackground>
+    <remediationBackground><![CDATA[<p>The root cause of the vulnerability can be resolved by not using path-relative URLs in style sheet imports. Aside from this, attacks can also be prevented by implementing all of the following defensive measures: </p>
+<ul><li>Setting the HTTP response header "X-Frame-Options: deny" in all responses. One method that an attacker can use to make a page render in quirks mode is to frame it within their own page that is rendered in quirks mode. Setting this header prevents the page from being framed.</li><li>Setting a modern doctype (e.g. "&lt;!doctype html&gt;") in all HTML responses. This prevents the page from being rendered in quirks mode (unless it is being framed, as described above).</li>
+<li>Setting the HTTP response header "X-Content-Type-Options: nosniff" in all responses. This prevents the browser from processing a non-CSS response as CSS, even if another page loads the response via a style sheet import.</li></ul>]]></remediationBackground>
+    <references><![CDATA[<ul><li><a href="https://portswigger.net/research/detecting-and-exploiting-path-relative-stylesheet-import-prssi-vulnerabilities">Detecting and exploiting path-relative stylesheet import (PRSSI) vulnerabilities</a></li></ul>]]></references>
+    <vulnerabilityClassifications><![CDATA[<ul><li><a href="https://cwe.mitre.org/data/definitions/16.html">CWE-16: Configuration</a></li><li><a href="https://capec.mitre.org/data/definitions/154.html">CAPEC-154: Resource Location Spoofing</a></li><li><a href="https://capec.mitre.org/data/definitions/468.html">CAPEC-468: Generic Cross-Browser Cross-Domain Theft</a></li></ul>]]></vulnerabilityClassifications>
+    <issueDetail><![CDATA[The application may be vulnerable to path-relative style sheet import (PRSSI) attacks. The response contains a path-relative style sheet import, and so condition 1 for an exploitable vulnerability is present (see issue background). The response can also be made to render in a browser's quirks mode. The page does not contain a doctype directive, and so it will always be rendered in quirks mode. Further, the response does not prevent itself from being framed, so an attacker can frame the response within a page that they control, to force it to be rendered in quirks mode. (Note that this technique is IE-specific and due to P3P restrictions might sometimes limit the impact of a successful attack.) This means that condition 3 for an exploitable vulnerability is probably present if condition 2 is present.<br><br>Burp was not able to confirm that the other conditions hold, and you should manually investigate this issue to confirm whether they do hold.]]></issueDetail>
+    <requestresponse>
+      <request method="GET" base64="false"><![CDATA[GET /index.html HTTP/1.1
+Host: esecurityaudit.com
+Accept-Encoding: gzip, deflate, br
+Accept: */*
+Accept-Language: en-US;q=0.9,en;q=0.8
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36
+Connection: close
+Cache-Control: max-age=0
+Referer: https://esecurityaudit.com/
+
+]]></request>
+      <response base64="false"><![CDATA[HTTP/1.1 200 OK
+Date: Thu, 10 Jul 2025 07:30:09 GMT
+Server: Apache
+Last-Modified: Sat, 12 Sep 2020 06:02:43 GMT
+Accept-Ranges: bytes
+Content-Length: 40890
+Connection: close
+Content-Type: text/html
+
+
+
+
+
+<!DOCTYPE html>
+<html>
+
+
+<!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=UTF-8" /><!-- /Added by HTTrack -->
+<head>
+	<title>ESA</title>
+	<meta name="Description" content="ESA is a management consulting organization for Enterprise Risk, Information Security, Business Continuity and IT Service Management. ">
+	<meta name="google-site-verification" content="Gey1ex2RKeCRTspKrAios9DCsHvcg3_DpLMwWFfDDvU" />
+	<link rel= "canonical" href="index-2.html">
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link href="https://fonts.googleapis.com/css?family=Heebo:300,400,500,700,800,900" rel="stylesheet">
+<link rel="stylesheet" type="text/css" href="assets/css/coral.css">
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-5576870-1"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'UA-5576870-1');
+</script> 	<link rel="stylesheet" type="text/css" href="assets/css/animate.min.css">
+</head>
+<style>
+
+body{
+    background-color: #404040;
+    color:white;
+	
+}
+
+</style>
+<body style="background-color:black;"class="home_page">
+
+<nav style="background-color:black;"class="top_header nav_full">
+		<div class="container">
+			<span class="nav_action"><i></i></span>		
+
+		
+
+ <a href="index.html" class="logo"><img src="images/esa.jpeg"></a>
+  
+
+			
+ 
+ 
+
+			<div class="menu_right">
+				<div class="top_sec">
+					<div class="top_group">
+						<a style="color:white;"href="mailto:info@esecurityaudit.com" class="email_top"><i class="icon_email"></i>info@esecurityaudit.com</a>
+					</div>
+  <div style="background-color:black;"class="top_group phone_no_box"style="font-family:cambria">
+                        <div style="background-color:black;"class="phone_box"style="font-family:cambria">
+                            <div style="background-color:black;"class="phone_active"style="font-family:cambria">
+                                <i class="icon_phone"style="font-family:cambria"></i> <div class="phone_no_data"style="font-family:cambria"><span style="color:white;"style="font-family:cambria">Bangalore</span> <a style="color:white;"href="tel:+91-80-41248838">+91-80-41248838</a></div>
+                            </div>
+              
+
+                            <ul style="background-color:black;"class="phone_list"style="font-family:cambria">
+                                <li class="active"style="font-family:cambria"><span style="color:white;"style="font-family:cambria">Bangalore</span> <a style="color:white;"href="tel:+91-80-41248838">+91-80-41248838</a></li>
+                                
+                <li style="font-family:cambria"><span style="color:white;"style="font-family:cambria">Chennai</span> <a style="color:white;"href="tel:+91-9790925722">+91-9790925722</a></li>
+                                <li style="font-family:cambria"><span style="color:white;">Muscat</span> <a style="color:white;"href="tel:+2307647334">+230-764-7334</a></li>
+                               
+ 
+                <!-- <li><span>Indonesia -</span> <a href="tel:+628551032111">+62-8551032111</a></li> -->
+                            </ul>
+              
+                         
+
+                        </div>
+                    </div>
+                </div>
+				<div style="font-family:cambria"class="main_navigation"style="font-size:180%">
+					<span class="nav_close"style="font-family:cambria;font-size:60px"></span>
+					<ul style="background-color:black;" class="main_menu">
+						<li><a style="color:white;" href="index.html">Home</a></li>
+						<li class="drop_menu_single"><a style="color:white;"href="#"style="color:white;"href="About-Us.html"style="font-family:cambria">Company</a>
+                            <div class="arrow_phone"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu single_row">
+                                <ul>
+                                    <li><a style="background-color:black;color:white;"href="About-Us.html"style="font-family:cambria">About-Us</a></li>
+                                    <li><a style="background-color:black;color:white;"href="Leadership.html"style="font-family:cambria">Leadership</a></li>
+                  <li><a style="background-color:black;color:white;"href="Team.html"style="font-family:cambria">Team</a></li>
+                                    
+                                    <!-- <li><a href="consulting-methodologies.php">Consulting Methodologies</a></li> -->
+                                    
+                                </ul>
+                            </div>
+                        </li>
+                        <li><a style="color:white;"href="#"div class="topnav">Consulting Services</a>
+                
+                            <div style="color:white;"class="arrow_phone"style="font-family:cambria"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu"style="font-family:cambria">
+                                <ul>
+                                    <li><a style="color:white;"href="isms-iso-27001-consultancy.html"style="font-family:cambria">Information Security Management System (ISMS) - ISO 27001/ISO 27002</a></li>
+                                     <li><a style="color:white;"href="SOC1.html">SOC 1 Implementation <br>and Attestation Support</a></li>
+									<li><a style="color:white;"href="SOC2.html">SOC2 Implementation <br>and Attestation Support</a></li>
+                                
+                                    <li><a style="color:white;"href="cobit-consultancy.html">COBIT <br> Implementation </a></li>
+                                    <li><a style="color:white;"href="it-governance.html">IT Governance</a></li>
+                                    <li><a style="color:white;"href="erm-iso-31000-consultancy.html">Enterprise Risk Management - <br>ISO 31000/OCTAVE Implementation</a></li>
+                                    <li><a style="color:white;"href="integrated-management-system.html">Integrated <BR>Management System(IMS)</a></li>
+                                    <li><a style="color:white;"href="bcm-iso-22301-consultancy.html">Business Continuity Management System (BCMS) - ISO 22301</a></li>
+                                   
+                                </ul>
+                                <ul>
+                                    
+                                     <li><a style="color:white;"href="hipaa-consultancy.html">Health Insurance Portability <br>& Accountability Act</a></li>
+                                    <li><a style="color:white;"href="itsm-iso-20000-consultancy.html">IT Service Management - ISO 20000</a></li>
+                                    
+                                    <li><a style="color:white;"href="soc.html">Security Operation Center<br>Implementation</a></li>
+                                    <li><a style="color:white;"href="privacy-ISO27701-consultancy.html">Privacy Information Management System (PIMS) ISO 27701 - 2019</a></li>
+                                    <li><a style="color:white;"href="cloud-security-iso27017-consulting.html">Cloud Security - ISO 27017</a></li>
+                                    <li><a style="color:white;"href="gdpr_implementation.html">General Data Protection <br>Regulation(GDPR)</a></li>
+                                    <li><a style="color:white;"href="california-consumer-privacy-act.html">California Consumer Privacy Act (CCPA)</a></li>
+                                    <li><a style="color:white;"href="managed_compliance.html">Managed Compliance Services</a></li>
+                                    <!-- <li><a href="application-penetration-testing.php">Penetration<br>  Testing</a></li> -->
+                                <!--    <li><a href="hitrust_documentatioin_toolkit.php">HITRUST</a></li> -->
+                                    <li><a style="color:white;"href="nist-cyber-security-framework-consultancy.html">NIST - Cyber Security Framework (CSF) Consultancy</a></li>
+                                
+                                    <!-- <li><a href="pci-dss-consultancy.php">Payment Card Industry... <br>Data Security Standard</a></li> -->
+                                </ul>
+                                <ul>
+                                    <!-- <li><a href="itsm-iso-20000-consultancy.php">IT Service Management - ISO 20000</a></li>
+                                    <li><a href="cobit-consultancy.php">IT<br> Governance</a></li> -->
+                                    
+                                    
+                                    
+                                    <li><a style="color:white;"href="vapt.html">Vulnerability Assessement and <br>Penetration Testing</a></li>
+                                    <li><a style="color:white;"href="wapt.html">Web Application Security Assessment</a></li>
+                                    <li><a style="color:white;"href="cloud.html">Cloud Architecture Security</a></li>
+                                    <!-- <li><a href="application-penetration-testing.php">Penetration<br>  Testing</a></li> -->
+                                <!--    <li><a href="hitrust_documentatioin_toolkit.php">HITRUST</a></li> -->
+                                    <li><a style="color:white;"href="static_code.html">Static Code Review</a></li>
+                                
+                                </ul>
+                                
+                            </div>
+                        </li>
+                        <!-- <li><a href="#">Buy</a></li> -->
+                         <li class="drop_menu_single"><a style="color:white;"href="#"style="color:white;"href="News.html">News And Events</a>
+                            <div class="arrow_phone"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu single_row">
+                                <ul>
+                                    <li><a style="background-color:black;color:white;"href="security_news.html">Security News </a></li>
+                                    <li><a style="background-color:black;color:white;"href="Events.html">Events</a></li>
+                                    <!-- <li><a href="consulting-methodologies.php">Consulting Methodologies</a></li> -->
+                                   
+                                </ul>
+                            </div>
+                        </li>
+                        
+                        <li class="drop_menu_single"><a style="color:white;"href="#"style="color:white;"href="reference.html"style="font-family:cambria">Resources</a>
+                            <div class="arrow_phone"><span></span></div>
+                            <div style="background-color:black;"class="drop_menu single_row">
+                                <ul>
+                                    <li><a style="background-color:black;color:white;"href="reference.html"style="font-family:cambria">Reference Document</a></li>
+                                    <!-- <li><a href="consulting-methodologies.php">Consulting Methodologies</a></li> -->
+                                    
+                                </ul>
+                            </div>
+                        </li>
+
+
+                        <li><a style="color:white;" href="our-clients.html"style="font-family:cambria">Clients</a></li>
+                        <li><a style="color:white;" href="contact-us.html"style="font-family:cambria">Contact Us</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+	<!-- focus Area -->
+	<div class="section_main"style="font-family:cambria">
+		<div class="container"style="font-family:cambria">
+			<div class="sec_heading">
+				
+				<div class="heading text_center"style="color:white;"style="font-family:cambria"><center><strong>eSecurity Audit Focus Area</strong></center></div>
+				<h5 class="text-lg"style="color:white;"style="font-family:cambria;">eSecurity Audit is an <span style =color:#f0a32d;font-size:28px;>18 years old</span> cyber security advisory and audit firm facilitating niche services in cyber security field. </h5>
+				<h4>We have developed consulting methodologies tailored to the specific needs of Industry and delivering services since September 11,2002 - September 11, 2020 .</h4>
+				
+			</div>
+			<div class="row focus_area" >
+				<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="isms-iso-27001-consultancy.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box icon1"></i></div>
+							<div class="focus_info" >
+								<div style="color:white;"class="focus_info_inner">
+									<div class="name"style="font-family:cambria" >Information Security Management system (ISMS)</div>
+									<div class="focus_id"style="font-family:cambria">ISO 27001</div>
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box icon1 active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;"  class="focus_info_inner">
+										<div class="name" style="font-family:cambria">Information Security Management system (ISMS)</div>
+										<div class="focus_id"style="font-family:cambria">ISO 27001</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+				<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="SOC1.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box icon2"></i></div>
+							<div class="focus_info">
+								<div style="color:white;" class="focus_info_inner">
+									<div class="name"style="font-family:cambria">Service Organisation Controls</div>
+									<div class="focus_id"style="font-family:cambria">SOC 1</div>
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box icon2 active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;"class="focus_info_inner">
+										<div class="name"style="font-family:cambria">Service Organisation Controls</div>
+										<div class="focus_id"style="font-family:cambria">SOC 1</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+				<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="erm-iso-31000-consultancy.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box icon3"></i></div>
+							<div class="focus_info">
+								<div style="color:white;" class="focus_info_inner">
+									<div class="name"style="font-family:cambria">Enterprise Risk Management</div>
+									<div class="focus_id"style="font-family:cambria">ISO 31000</div>
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box icon3 active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;" class="focus_info_inner">
+										<div class="name"style="font-family:cambria">Enterprise Risk Management</div>
+										<div class="focus_id"style="font-family:cambria">ISO 31000</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+				
+				
+				<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="nist-cyber-security-framework-consultancy.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box1 cyber_security_icon"></i></div>
+							<div class="focus_info">
+								<div style="color:white;"class="focus_info_inner">
+									<div class="name"style="font-family:cambria">NIST - Cyber Security Framework (CSF)</div>
+									<!-- <div class="focus_id"style="font-family:cambria">ISO 27017: 2015</div> -->
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box1 cyber_security_icon active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;"class="focus_info_inner">
+										<div class="name"style="font-family:cambria">NIST - Cyber Security Framework (CSF)</div>
+										<!-- <div class="focus_id"style="font-family:cambria">ISO 27017: 2015</div> -->
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+				
+				<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="gdpr_implementation.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box icon5"></i></div>
+							<div class="focus_info">
+								<div style="color:white;"class="focus_info_inner">
+									<div class="name"style="font-family:cambria">General Data Protection Regulation </div>
+									<div class="focus_id"style="font-family:cambria">GDPR</div>
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box icon5 active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;"class="focus_info_inner">
+										<div class="name"style="font-family:cambria">General Data Protection Regulation </div>
+										<div class="focus_id"style="font-family:cambria">GDPR</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+				<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="bcm-iso-22301-consultancy.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box icon6"></i></div>
+							<div class="focus_info">
+								<div style="color:white;"class="focus_info_inner">
+									<div class="name"style="font-family:cambria">Business continuity Management system (BCMS)</div>
+									<div class="focus_id"style="font-family:cambria">ISO 22301</div>
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box icon6 active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;"class="focus_info_inner">
+										<div class="name"style="font-family:cambria">Business continuity Management system (BCMS)</div>
+										<div class="focus_id"style="font-family:cambria">ISO 22301</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+				<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="hipaa-consultancy.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box icon7"></i></div>
+							<div class="focus_info">
+								<div style="color:white;"class="focus_info_inner">
+									<div class="name"style="font-family:cambria">Health Insurance Portability & Accountability Act</div>
+									<div class="focus_id"style="font-family:cambria">HIPAA</div>
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box icon7 active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;"class="focus_info_inner">
+										<div class="name"style="font-family:cambria">Health Insurance Portability & Accountability Act</div>
+										<div class="focus_id"style="font-family:cambria">HIPAA</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+				<!-- <div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="pci-dss-consultancy.php" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box icon8"></i></div>
+							<div class="focus_info">
+								<div class="focus_info_inner">
+									<div class="name"style="font-family:cambria">Payment Card Industry... Data Security Standard</div>
+									<div class="focus_id"style="font-family:cambria">PCI ... DSS</div>
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box icon8 active"></i></div>
+								<div class="focus_info">
+									<div class="focus_info_inner">
+										<div class="name"style="font-family:cambria">Payment Card Industry... Data Security Standard</div>
+										<div class="focus_id"style="font-family:cambria">PCI ... DSS</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div> -->
+				<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="itsm-iso-20000-consultancy.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box icon9"></i></div>
+							<div class="focus_info">
+								<div style="color:white;"class="focus_info_inner">
+									<div class="name"style="font-family:cambria">IT Service <br>Management</div>
+									<div class="focus_id"style="font-family:cambria">ISO 20000</div>
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box icon9 active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;"class="focus_info_inner">
+										<div class="name"style="font-family:cambria">IT Service <br>Management</div>
+										<div class="focus_id"style="font-family:cambria">ISO 20000</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+				<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="it-governance.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box icon10"></i></div>
+							<div class="focus_info">
+								<div style="color:white;"class="focus_info_inner">
+									<div class="name"style="font-family:cambria">IT <br>Governance</div>
+									<div class="focus_id"style="font-family:cambria">COBIT</div>
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box icon10 active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;"class="focus_info_inner">
+										<div class="name"style="font-family:cambria">IT <br>Governance</div>
+										<div class="focus_id"style="font-family:cambria">COBIT</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+				
+				<!-- <div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="application-penetration-testing.php" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box icon11"></i></div>
+							<div class="focus_info">
+								<div class="focus_info_inner">
+									<div class="name"style="font-family:cambria">Penetration <br>Testing</div>
+									<div class="focus_id"style="font-family:cambria">PCI ... DSS</div>
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box icon11 active"></i></div>
+								<div class="focus_info">
+									<div class="focus_info_inner">
+										<div class="name"style="font-family:cambria">Penetration <br>Testing</div>
+										<div class="focus_id"style="font-family:cambria">PCI ... DSS</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div> -->
+<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="soc.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box icon_soc"></i></div>
+							<div class="focus_info">
+								<div style="color:white;"class="focus_info_inner">
+									<div class="name"style="font-family:cambria">Security Operation Center Implementation</div>
+									<div class="focus_id"style="font-family:cambria">SOC</div>
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box icon_soc active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;"class="focus_info_inner">
+										<div class="name"style="font-family:cambria">Security Operation Center Implementation </div>
+										
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+				<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="privacy-ISO27701-consultancy.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box1 personal-Information"></i></div>
+							<div class="focus_info">
+								<div style="color:white;"class="focus_info_inner">
+									<div class="name"style="font-family:cambria">Privacy Information Management System (PIMS)</div>
+									<div class="focus_id"style="font-family:cambria">ISO 27701 </div>
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box1 personal-Information active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;"class="focus_info_inner">
+										<div class="name"style="font-family:cambria">Privacy Information Management System (PIMS)</div>
+										<div class="focus_id"style="font-family:cambria">ISO 27701 </div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+				
+				<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="cloud-security-iso27017-consulting.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box1 cloud-security-iso"></i></div>
+							<div class="focus_info">
+								<div style="color:white;"class="focus_info_inner">
+									<div class="name"style="font-family:cambria">Cloud Security Implementation</div>
+									<div class="focus_id"style="font-family:cambria">ISO 27017</div>
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box1 cloud-security-iso active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;"class="focus_info_inner">
+										<div class="name"style="font-family:cambria">Cloud Security Implementation</div>
+										<div class="focus_id"style="font-family:cambria">ISO 27017</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+				<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="integrated-management-system.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box1 integrated-management"></i></div>
+							<div class="focus_info">
+								<div style="color:white;"class="focus_info_inner">
+									<div class="name"style="font-family:cambria">Integrated Management System</div>
+									<div class="focus_id"style="font-family:cambria"style="font-family:cambria">IMS</div>
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box1 integrated-management active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;"class="focus_info_inner">
+										<div class="name"style="font-family:cambria">Integrated Management System</div>
+										<div class="focus_id">IMS</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+				<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="california-consumer-privacy-act.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box icon20"></i></div>
+							<div class="focus_info">
+								<div style="color:white;"class="focus_info_inner">
+									<div class="name"style="font-family:cambria">California Consumer Privacy Act </div>
+									<div class="focus_id"style="font-family:cambria">(CCPA)</div>
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box icon20 active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;"class="focus_info_inner">
+										<div class="name"style="font-family:cambria">California Consumer Privacy Act</div>
+										<div class="focus_id"style="font-family:cambria">(CCPA)</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+				<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="cobit-consultancy.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box1 coso-onsulting"></i></div>
+							<div class="focus_info">
+								<div style="color:white;"class="focus_info_inner">
+									<div class="name"style="font-family:cambria">COBIT Implementation </div>
+									
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box1 coso-onsulting active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;"class="focus_info_inner">
+										<div class="name"style="font-family:cambria">COBIT Implementation</div>
+										
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+				<div class="col-lg-3 col-md-4 col-xs-6 main_box">
+					<a href="managed_compliance.html" class="focus_box">
+						<div class="box_inner">
+							<div class="box_icon"><i class="icon_box1 internal_audits_icon"></i></div>
+							<div class="focus_info">
+								<div style="color:white;"class="focus_info_inner">
+									<div class="name"style="font-family:cambria">Managed compliance services</div>
+									<!-- <div class="focus_id"style="font-family:cambria">ISO 27017: 2015</div> -->
+								</div>
+							</div>
+						</div>
+						<div class="box_active_view">
+							<div class="box_inner">
+								<div class="box_icon"><i class="icon_box1 internal_audits_icon active"></i></div>
+								<div class="focus_info">
+									<div style="color:white;"class="focus_info_inner">
+										<div class="name"style="font-family:cambria">Managed compliance services</div>
+										<!-- <div class="focus_id"style="font-family:cambria">ISO 27017: 2015</div> -->
+									</div>
+								</div>
+							</div>
+						</div>
+					</a>
+				</div>
+
+
+			</div>
+			<div class="btn_outer text_center" >
+		
+				<a href="About-us.html" style="background-color:#202120;color:white"class="btn_main"style="font-family:cambria">Know More About Us</a>
+			</div>
+		</div>
+	</div>
+	</br>
+	</br>
+<!-- //focus Area -->
+	<!-- Vision Mission Area -->
+
+	
+	
+ <div class="section_main">
+		<div class="container"style="font-family:cambria">
+            <div class="about_top clear_after">
+                <div class="box_half">
+                    <div class="about_left">
+                        <div class="heading" style="color:white""font-family:cambria">Vision and Mission </div>
+                        <div class="service_text"style="color:white""font-family:cambria">
+						 <p style="color:white;"class="text_md" style="font-family:cambria">Our vision is to become  global leaders in independent cyber security risk assessments , IT Governance standards implementation.<br>
+<br>Our mission is to provide advancing state of practices and cost effective solutions in cyber security and compliance management.
+						</div>
+                    
+					</div>
+					
+					
+                </div>
+				  <div class="box_half">
+                    <div class="about_right"><img src="images/vission.jpg" alt="ESA" width="100" height="300"></div>
+                </div>
+            </div>
+				</div>
+			</div>
+</div>	
+	<!--//Vision and Mission Area-->		
+	
+		<!-- Client Area -->
+	<div class="section_main client_area">
+		<div class="sec_heading"style="font-family:cambria">
+			<div class="heading text_center"style="color:white;"style="font-family:cambria">Our Clients</div>
+			</div>
+			<div class="container">
+				<div class="clients owl-carousel owl-theme">
+
+										 					<div class="item">
+						<img src="admin/uploads/notifications/main/crmit.jpg" height="100">
+					</div>
+															 					<div class="item">
+						<img src="admin/uploads/notifications/main/logo2.jpg"height="100" >
+					</div>
+															 					<div class="item">
+						<img src="admin/uploads/notifications/main/logo3.jpg" height="100">
+					</div>
+															 					<div class="item">
+						<img src="admin/uploads/notifications/main/imed.jpg" height="100">
+					</div>
+															 					<div class="item">
+						<img src="admin/uploads/notifications/main/prest.jpg" height="100">
+					</div>
+															 					<div class="item">
+						<img src="admin/uploads/notifications/main/ill.png" height="100">
+					</div>
+															 					<div class="item">
+						<img src="admin/uploads/notifications/main/nlgic.jpg" height="100">
+					</div>
+															 					<div class="item">
+						<img src="admin/uploads/notifications/main/logo16.jpg" height="100">
+					</div>
+															 					<div class="item">
+						<img src="admin/uploads/notifications/main/britania.png" height="100">
+					</div>
+															 					<div class="item">
+						<img src="admin/uploads/notifications/main/logo10.jpg" height="100">
+					</div>
+															 					<div class="item">
+						<img src="admin/uploads/notifications/main/logo61.jpg" height="100">
+					</div>
+															 					<div class="item">
+						<img src="admin/uploads/notifications/main/utc.jpg" height="100">
+					</div>
+															 					<div class="item">
+						<img src="admin/uploads/notifications/main/clog.jpg"height="100">
+						
+						</div>
+						<div class="item">
+						<img src="admin/uploads/notifications/main/cimplyfive.jpg" height="100">
+					</div>
+					<div class="item">
+						<img src="admin/uploads/notifications/main/indomim.jpg" height="100">
+					</div>
+					</div>
+										
+					<!-- <div class="item"><img src="images/clients/logo2.jpg"></div>
+					<div class="item"><img src="images/clients/logo3.jpg"></div>
+					<div class="item"><img src="images/clients/logo4.jpg"></div>
+					<div class="item"><img src="images/clients/logo5.jpg"></div>
+					<div class="item"><img src="images/clients/logo6.jpg"></div>
+					<div class="item"><img src="images/clients/logo7.jpg"></div>
+					<div class="item"><img src="images/clients/logo8.jpg"></div>
+					<div class="item"><img src="images/clients/logo9.jpg"></div>
+					<div class="item"><img src="images/clients/logo10.jpg"></div>
+					<div class="item"><img src="images/clients/logo11.jpg"></div>
+					<div class="item"><img src="images/clients/logo12.jpg"></div>
+					<div class="item"><img src="images/clients/logo13.jpg"></div>
+					<div class="item"><img src="images/clients/logo14.jpg"></div>
+					<div class="item"><img src="images/clients/logo15.jpg"></div>
+					<div class="item"><img src="images/clients/logo16.jpg"></div>
+					<div class="item"><img src="images/clients/logo17.jpg"></div> -->
+				</div>
+			</div>
+	</div>
+	<!-- //Client Area -->
+
+	
+<!-- Footer Area -->
+
+			
+	<div style="background-color:#2f3133;"class="copyright_area">
+		<div class="container">
+			<div class="row">
+				<div class="col-md-6">
+					<p style="font-family:cambria">..2020 www.esecurityaudit.com All rights reserved | <a href="privacy-policy.html">Privacy Policy</a></p>
+				</div>
+				</div>
+			</div>
+		</div>
+
+    <!-- //Footer Area -->
+<script type="text/javascript" src="assets/js/jquery-3.3.1.min.js"></script>
+<script type="text/javascript" src="assets/js/coral.js"></script>
+<script type="text/javascript" src="assets/js/email_validation.js"></script>
+<script src="../code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+
+<script type="text/javascript">
+
+	$(document).ready(function(){
+		if($(window).width() < 991){
+    	$(".arrow_phone").click(function(){
+        $(this).parent().find(".drop_menu").slideToggle();
+    });
+    }
+    	});
+
+</script>
+
+<script type="text/javascript">
+	
+ $(document).ready(function(){  
+   
+   $('#quick_form').click(function(){
+
+    var z=true;
+    var y=false;
+       
+       
+       var name= $('#quick_contact_form #name').val().trim();
+       var email= $('#quick_contact_form #email').val().trim();
+       var phone= $('#quick_contact_form #phone').val().trim();
+       var company_name= $('#quick_contact_form #company_name').val().trim();
+       var how_may_help= $('#quick_contact_form #how_may_help').val();
+       var scode= $('#quick_contact_form #s_code').val().trim();
+ 	   
+       if(name=="")
+       {      
+         
+         //$('#cb_fname').addClass('error_border');
+         $('#quick_contact_form #name_error').html('Name is required.');
+         z=false;
+       }
+
+       if(phone=="")
+       {      
+         
+         //$('#cb_lname').addClass('error_border');
+         $('#quick_contact_form #phone_error').html('Phone is required.');
+         z=false;
+       }
+
+       if(email=="")
+       {
+       
+         //$('#cb_email').addClass('error_border');
+         $('#quick_contact_form #email_error').html('Email is required.');
+         z=false;
+       }
+
+       if(email!="")
+       {
+          if(echeck(email)==false)
+          {
+            
+        //$('#cb_email').addClass('error_border');
+             $('#quick_contact_form #email_error').html('Invalid Email.');
+             z=false;
+
+          }
+          
+      } 
+
+
+      if(company_name=="")
+      {      
+
+         //$('#cb_lname').addClass('error_border');
+         $('#quick_contact_form #company_name_error').html('Company Name is required.');
+         z=false;
+     }
+
+     if(how_may_help=="")
+     {      
+
+         //$('#cb_lname').addClass('error_border');
+         $('#quick_contact_form #how_may_help_error').html('How May I Help is required.');
+         z=false;
+     }
+
+     if(scode=="")
+     {
+ 	  $('#quick_contact_form #s_code_error').html('Security Code is Required.');
+       z=false;
+     }
+
+     /*if(scode != "" && scode!= "")
+  
+     {
+  
+      $('#s_code_error').html('Invalid Captcha.');
+       z=false;
+   
+    }*/
+
+       //var url_string = window.location.href; //window.location.href
+       //var url = new URL(url_string);
+      // var utm_source = url.searchParams.get("utm_source");
+      // console.log(utm_source);
+   
+
+    
+
+    if(z)
+      {
+          $.ajax({
+      
+      type: "POST",
+      url: "ajax_hit/send_callback_quick.php",
+      //data: {name:name,phone:phone,email:email,arrival_date:arrival_date,departure_date:departure_date,person:person,room:room},
+      data: $('#quick_contact_form').serialize(),
+      async:false,
+      success: function(mess) { 
+
+        var rse=JSON.parse(mess);
+        var mes=rse['mess'];
+              if(rse['status']==1)
+              {     
+               
+                    $('#quick_contact_form')[0].reset();
+
+                    $('#quick_contact_form #name_error').html('');
+                    $('#quick_contact_form #phone_error').html('');
+                    $('#quick_contact_form #email_error').html('');
+                    $('#quick_contact_form #company_name_error').html('');
+                    $('#quick_contact_form #how_may_help_error').html('');
+                    $('#quick_contact_form #s_code_error').html('');
+                    
+                    
+                    $('#quick_contact_form #from_mess').html('<div class="alert alert-success success_message">'+mes+'</div>').show().fadeOut(20000);
+
+                    //window.location = "";
+
+                     //window.location = rse['redirect_url'];
+                    // window.location = '/igenetic/thank-you.html';
+                    // window.location = '/thank-you.html';// for live
+              }
+              if(rse['status']==0)
+              {
+              	  $('#quick_contact_form #s_code_error').html(rse.error_list.s_code_error);
+                
+                //$('#from_mess').html('<span style="color:red;">'+mes+'</span>').show().fadeOut(5000);
+              }  
+      
+
+      }
+
+
+
+    });
+
+       }
+
+
+
+    return y;
+
+    
+  });
+});
+
+
+
+
+</script><script type="text/javascript" src="assets/js/owl.carousel.min.js"></script>
+<script type="text/javascript">
+$(document).ready(function(){
+	accordionMain();
+	$('.main_slider').owlCarousel({
+	    animateOut: 'fadeOut',
+		items:1,
+		margin:0,
+		dots:false,
+		nav:true,
+		mouseDrag:false,
+		loop:true,
+		autoplay:true,
+		autoplayTimeout:5000
+	});
+	$('.testimonial_slider').owlCarousel({
+		loop:true,
+		margin:40,
+		dot:true,
+		nav:false,
+		items:1
+	})
+	$('.clients').owlCarousel({
+		loop:true,
+		margin:10,
+		dot:true,
+		nav:false,
+		//autoplay:true,
+		autoplayTimeout:1000,
+		responsive:{
+			0:{
+				items:2
+			},
+			600:{
+				items:4
+			},
+			1000:{
+				items:5
+			}
+		}
+	})
+});
+</script>
+
+
+
+</body>
+
+</html>]]></response>
+      <responseRedirected>false</responseRedirected>
+    </requestresponse>
+  </issue>
+  <issue>
+    <serialNumber>6487660340574689280</serialNumber>
+    <type>16777472</type>
+    <name><![CDATA[TLS certificate]]></name>
+    <host ip="109.203.126.59">https://esecurityaudit.com</host>
+    <path><![CDATA[/]]></path>
+    <location><![CDATA[/]]></location>
+    <severity>Information</severity>
+    <confidence>Certain</confidence>
+    <issueBackground><![CDATA[<p>TLS (or SSL) helps to protect the confidentiality and integrity of information in transit between the browser and server, and to provide authentication of the server's identity. To serve this purpose, the server must present an TLS certificate that is valid for the server's hostname, is issued by a trusted authority and is valid for the current date. If any one of these requirements is not met, TLS connections to the server will not provide the full protection for which TLS is designed.</p>
+<p>It should be noted that various attacks exist against TLS in general, and in the context of HTTPS web connections in particular. It may be possible for a determined and suitably-positioned attacker to compromise TLS connections without user detection even when a valid TLS certificate is used. </p>]]></issueBackground>
+    <references><![CDATA[<ul><li><a href="https://wiki.mozilla.org/Security/Server_Side_TLS">SSL/TLS Configuration Guide</a></li></ul>]]></references>
+    <vulnerabilityClassifications><![CDATA[<ul><li><a href="https://cwe.mitre.org/data/definitions/295.html">CWE-295: Improper Certificate Validation</a></li><li><a href="https://cwe.mitre.org/data/definitions/326.html">CWE-326: Inadequate Encryption Strength</a></li><li><a href="https://cwe.mitre.org/data/definitions/327.html">CWE-327: Use of a Broken or Risky Cryptographic Algorithm</a></li></ul>]]></vulnerabilityClassifications>
+    <issueDetail><![CDATA[The server presented a valid, trusted TLS certificate. This issue is purely informational.<br><br>The server presented the following certificates:<br><br><h4>Server certificate</h4><table><tr><td><b>Issued to:</b>&nbsp;&nbsp;</td><td>www.esecurityaudit.com, esecurityaudit.com</td></tr><tr><td><b>Issued by:</b>&nbsp;&nbsp;</td><td>R11</td></tr><tr><td><b>Valid from:</b>&nbsp;&nbsp;</td><td>Thu May 29 13:35:14 IST 2025</td></tr><tr><td><b>Valid to:</b>&nbsp;&nbsp;</td><td>Wed Aug 27 13:35:13 IST 2025</td></tr></table><h4>Certificate chain #1</h4><table><tr><td><b>Issued to:</b>&nbsp;&nbsp;</td><td>R11</td></tr><tr><td><b>Issued by:</b>&nbsp;&nbsp;</td><td>ISRG Root X1</td></tr><tr><td><b>Valid from:</b>&nbsp;&nbsp;</td><td>Wed Mar 13 05:30:00 IST 2024</td></tr><tr><td><b>Valid to:</b>&nbsp;&nbsp;</td><td>Sat Mar 13 05:29:59 IST 2027</td></tr></table><h4>Certificate chain #2</h4><table><tr><td><b>Issued to:</b>&nbsp;&nbsp;</td><td>ISRG Root X1</td></tr><tr><td><b>Issued by:</b>&nbsp;&nbsp;</td><td>ISRG Root X1</td></tr><tr><td><b>Valid from:</b>&nbsp;&nbsp;</td><td>Thu Jun 04 16:34:38 IST 2015</td></tr><tr><td><b>Valid to:</b>&nbsp;&nbsp;</td><td>Mon Jun 04 16:34:38 IST 2035</td></tr></table>]]></issueDetail>
+  </issue>
+</issues>

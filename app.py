@@ -36,6 +36,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from vuln_mappings import VULNERABILITY_MAPPINGS
 # --- Generate Word Report ---
 from word_template_generator import WordTemplateGenerator  
+import waptdashboard
 
 
 
@@ -1076,6 +1077,11 @@ def download_word_template(filename):
     if not os.path.exists(path):
         return "File not found", 404
     return send_file(path, as_attachment=True)
+
+@app.route('/wapt')
+def wapt():
+    return waptdashboard.render_combined_view()
+
 
 
 if __name__ == '__main__':
