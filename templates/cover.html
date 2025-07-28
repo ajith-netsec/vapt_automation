@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>VAPT Portal</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f4f4f4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        h1 {
+            margin-bottom: 40px;
+            color: #333;
+        }
+
+        .button-container {
+            display: flex;
+            gap: 30px;
+        }
+
+        .vapt-button {
+            padding: 20px 40px;
+            font-size: 18px;
+            border: none;
+            background-color: #4e73df;
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .vapt-button:hover {
+            background-color: #2e59d9;
+        }
+    </style>
+</head>
+<body>
+     <h1>Welcome to the VAPT Assessment Portal</h1>
+    <div class="button-container">
+        <a href="{{ url_for('network_vapt') }}">
+    <button class="vapt-button">Network Vulnerability Assessment</button>
+</a>
+
+<a href="{{ url_for('wapt_upload') }}">
+    <button class="vapt-button">Web Application Assessment</button>
+</a>
+
+    </div>
+</body>
+</html>

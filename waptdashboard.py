@@ -2,19 +2,21 @@ import os
 import json
 import xml.etree.ElementTree as ET
 from flask import render_template
+import matplotlib.pyplot as plt
+import seaborn as sns
+import pandas as pd
+from io import BytesIO
+import base64
+import matplotlib.colors as mcolors
+
 
 def extract_http_headers(response_text):
-    """
-    Extract only the HTTP headers from a full HTTP response text.
-    """
-    response_text = response_text.replace('\r\n', '\n')  # Normalize line endings
-    header_part = response_text.split('\n\n', 1)[0]      # Split at the first blank line
+    response_text = response_text.replace('\r\n', '\n')
+    header_part = response_text.split('\n\n', 1)[0]
     return header_part.strip()
 
+
 def extract_all_keys(data, prefix=''):
-    """
-    Recursively extract all nested keys from a JSON object or list.
-    """
     keys = set()
     if isinstance(data, dict):
         for key, value in data.items():
@@ -26,12 +28,9 @@ def extract_all_keys(data, prefix=''):
             keys.update(extract_all_keys(item, prefix))
     return keys
 
-def extract_zap_alerts(json_data):
-    """
-    Extract selected fields from each alert instance in ZAP JSON structure.
-    """
-    extracted = []
 
+def extract_zap_alerts(json_data):
+    extracted = []
     sites = json_data.get("site", []) if isinstance(json_data, dict) else []
 
     for site in sites:
@@ -68,6 +67,7 @@ def extract_zap_alerts(json_data):
     print(f"✅ Extracted {len(extracted)} ZAP alert instances")
     return extracted
 
+
 def render_combined_view():
     try:
         base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -89,8 +89,10 @@ def render_combined_view():
                 'host': issue.findtext('host', default='N/A'),
                 'path': issue.findtext('path', default='N/A'),
                 'location': issue.findtext('location', default='N/A'),
-                'description': issue.findtext('issueDetail', default='No description provided.'),
+                'description': issue.findtext('issueBackground', default='No description provided.'),
+                'issueDetail': issue.findtext('issueDetail', default='No technical detail provided.'),
                 'solution': issue.findtext('remediationBackground', default='No solution provided.'),
+                'reference': issue.findtext('references', default='No reference provided.'),
                 'request': request.text.strip() if request is not None and request.text else '[No request]',
                 'response': extract_http_headers(response.text) if response is not None and response.text else '[No response]',
             })
@@ -105,17 +107,64 @@ def render_combined_view():
         except json.JSONDecodeError as e:
             json_data = {'error': f'JSON decode error: {e}'}
 
-        # === Extract Details from JSON ===
         json_keys = list(extract_all_keys(json_data))
         zap_alerts = extract_zap_alerts(json_data)
 
-        # === Render Template ===
+       # === Dummy Heatmap Generation (Medium risk only with 'X') ===
+        matrix = pd.DataFrame(0, index=["High", "Medium", "Low"], columns=["Low", "Medium", "High"])
+        matrix.loc["Medium", "Medium"] = 1  # Dummy value just to anchor the 'X'
+
+        labels = [['', '', ''],
+                ['', 'X', ''],
+                ['', '', '']]
+
+        # Color matrix corresponding to each cell
+        color_matrix = [
+            ['#e67e22', '#ff0000', '#ff0000'],  # High
+            ['#3498db', '#e67e22', '#ff0000'],  # Medium
+            ['#3498db', '#3498db', '#e67e22']   # Low
+        ]
+
+        # Create base heatmap structure (blank heatmap)
+        plt.figure(figsize=(6, 5))
+        ax = sns.heatmap(matrix, annot=labels, fmt='',
+                        annot_kws={"size": 60, "weight": "bold", "color": "Black"}, cbar=False,
+                        linewidths=1.5, linecolor='white',
+                        xticklabels=['Low', 'Medium', 'High'],
+                        yticklabels=['High', 'Medium', 'Low'],
+                        mask=matrix != 1)  # Only allow center cell annotation
+
+        # Overlay manual coloring using add_patch
+        for i in range(3):
+            for j in range(3):
+                ax.add_patch(plt.Rectangle((j, i), 1, 1,
+                                        facecolor=color_matrix[i][j],
+                                        edgecolor='white',
+                                        linewidth=1.5))
+
+        # Titles and axis styling
+        plt.title('Overall Risk Rating: Severity level', fontsize=12, weight='bold', loc='left', pad=15)
+        ax.set_xlabel('Impact Risk', fontsize=11, weight='bold', labelpad=10)
+        ax.set_ylabel('Likelihood risk', fontsize=11, weight='bold', labelpad=10)
+        ax.tick_params(axis='both', labelsize=10)
+
+        plt.tight_layout()
+
+        buf = BytesIO()
+        plt.savefig(buf, format="png", dpi=300)
+        buf.seek(0)
+        graph_base64 = base64.b64encode(buf.read()).decode('utf-8')
+        plt.close()
+
+
+        # === Render final HTML ===
         return render_template(
             'wapt_dashboard.html',
             issues=issues,
             json_data=json_data,
             json_keys=json_keys,
-            json_summary=zap_alerts
+            json_summary=zap_alerts,
+            graph_base64=graph_base64
         )
 
     except ET.ParseError as e:

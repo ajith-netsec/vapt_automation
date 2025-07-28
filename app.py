@@ -636,11 +636,17 @@ def generate_service_graph(df):
 
 @app.route('/')
 def index():
-    """
-    Renders the initial file upload form page.
-    This is the landing page for the application.
-    """
+    return render_template('cover.html')
+
+@app.route('/network-vapt')
+def network_vapt():
     return render_template('upload.html')
+
+@app.route('/wapt-upload')
+def wapt_upload():
+    return render_template('wapt_upload.html')
+
+
 
 @app.route('/generate-dashboard', methods=['POST'])
 def generate_dashboard():
