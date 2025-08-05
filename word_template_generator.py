@@ -12,6 +12,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 import base64
 import pandas as pd
 from docx import Document
+from collections import defaultdict
 
 class WordTemplateGenerator:
     SEVERITY_COLORS = {
@@ -39,25 +40,12 @@ class WordTemplateGenerator:
         return output_path
 
     def build_summary_table(self, doc, summary_df, placeholder_text=None):
-        if summary_df.empty:
+        if summary_df is None or summary_df.empty:
             doc.add_paragraph("No summary data available.")
             return
 
-        # Find placeholder paragraph index
-        target_idx = None
-        for i, para in enumerate(doc.paragraphs):
-            if placeholder_text and placeholder_text in para.text:
-                target_idx = i
-                break
-
-        if target_idx is not None:
-            p = doc.paragraphs[target_idx]._element
-            p.getparent().remove(p)
-            table = doc.add_table(rows=2, cols=9)
-        else:
-            table = doc.add_table(rows=2, cols=9)
-            doc.add_paragraph("⚠️ Placeholder not found. Table added at end.")
-
+        # Create table structure
+        table = doc.add_table(rows=2, cols=9)
         table.alignment = WD_TABLE_ALIGNMENT.LEFT
         table.style = 'Table Grid'
 
@@ -67,7 +55,7 @@ class WordTemplateGenerator:
         first_row[0].text = "Host"
         first_row[0].merge(second_row[0])
 
-        risk_categories = ['Critical', 'High', 'Medium', 'Low']  # ✅ DECLARE HERE
+        risk_categories = ['Critical', 'High', 'Medium', 'Low']
         risk_colors = {
             'Critical': RGBColor(192, 0, 0),
             'High': RGBColor(255, 0, 0),
@@ -88,6 +76,7 @@ class WordTemplateGenerator:
                     run.font.size = Pt(12)
                     run.bold = True
                     run.font.color.rgb = risk_colors[risk]
+
             shading = OxmlElement('w:shd')
             shading.set(qn('w:fill'), "EDEDED")
             merged_cell._tc.get_or_add_tcPr().append(shading)
@@ -117,8 +106,147 @@ class WordTemplateGenerator:
                         run.font.name = 'Cambria'
                         run.font.size = Pt(11)
 
+    def build_vulnerability_findings(self, doc, vuln_df, placeholder_text="DETAILED_VULN_FINDINGS"):
+        if vuln_df is None or vuln_df.empty:
+            doc.add_paragraph("No vulnerabilities detected.")
+            return
 
-    def generate_report(self, data, images=None, summary_df=None):
+        risk_prefix = {'Critical': 'C', 'High': 'H', 'Medium': 'M', 'Low': 'L'}
+        risk_colors = {
+            'Critical': RGBColor(192, 0, 0),
+            'High': RGBColor(255, 0, 0),
+            'Medium': RGBColor(237, 125, 49),
+            'Low': RGBColor(47, 84, 150)
+        }
+        risk_order = ['Critical', 'High', 'Medium', 'Low']
+        risk_counters = defaultdict(int)
+
+        df = vuln_df.rename(columns={'Plugin_Output': 'Plugin Output', 'See_Also': 'See Also'}, errors='ignore')
+
+        def add_bold_label(text):
+            p = doc.add_paragraph()
+            run = p.add_run(text)
+            run.bold = True
+
+        def add_plugin_output_box(host, output_text):
+            table = doc.add_table(rows=1, cols=1)
+            cell = table.cell(0, 0)
+            cell.text = f"Host: {host}\n\nOutput:\n{output_text}"
+            shading = OxmlElement('w:shd')
+            shading.set(qn('w:fill'), "EDEDED")
+            cell._tc.get_or_add_tcPr().append(shading)
+            for paragraph in cell.paragraphs:
+                for run in paragraph.runs:
+                    run.font.name = 'Courier New'
+                    run.font.size = Pt(10)
+
+        for risk_level in risk_order:
+            prefix = risk_prefix.get(risk_level, 'U')
+            risk_df = df[df['Risk'] == risk_level]
+            if risk_df.empty:
+                continue
+
+            grouped = risk_df.groupby('Name')
+            for name, group in grouped:
+                risk_counters[prefix] += 1
+                title = f"{prefix}{risk_counters[prefix]}: {name}"
+
+                # Add paragraph as Heading 1 (for TOC)
+                p = doc.add_paragraph(title, style='Heading 1')
+                run = p.runs[0]  # Heading run
+                run.bold = True
+                run.font.color.rgb = risk_colors[risk_level]
+                run.font.name = 'Cambria'  # ✅ Set font to Cambria
+                run.font.size = Pt(12)
+                # Also explicitly set paragraph font
+                p.style.font.name = 'Cambria'
+
+                doc.add_paragraph('')
+                first = group.iloc[0]
+
+
+                if pd.notna(first.get('Synopsis')):
+                    add_bold_label("Synopsis:")
+                    doc.add_paragraph(str(first['Synopsis']))
+
+                if pd.notna(first.get('Description')):
+                    add_bold_label("Description:")
+                    description_text = " ".join(line.strip() for line in str(first['Description']).splitlines() if line.strip())
+                    para = doc.add_paragraph(description_text)
+                    para.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+
+                    # Set font and spacing explicitly
+                    for run in para.runs:
+                        run.font.name = 'Cambria'
+                        run.font.size = Pt(12)
+                    para.paragraph_format.space_after = Pt(0)  # Remove extra space after paragraph
+
+
+                if 'Host' in group.columns:
+                    add_bold_label("Affected IP Addresses:")
+                    hosts = group['Host'].dropna().astype(str).unique()
+                    doc.add_paragraph(', '.join(hosts) if len(hosts) else 'No specific hosts identified.')
+
+                if 'Plugin Output' in group.columns:
+                    add_bold_label("Plugin Output:")
+                    for _, row in group.iterrows():
+                        host = row.get('Host', 'Unknown Host')
+                        output = row.get('Plugin Output', '')
+                        if pd.notna(output) and str(output).strip():
+                            add_plugin_output_box(str(host), str(output))
+                        else:
+                            doc.add_paragraph(f"No specific plugin output for Host: {host}")
+
+                if pd.notna(first.get('Solution')):
+                    add_bold_label("Remediation:")
+                    doc.add_paragraph(str(first['Solution']))
+
+                if pd.notna(first.get('See Also')):
+                    add_bold_label("Reference:")
+                    doc.add_paragraph(str(first['See Also']))
+
+                doc.add_paragraph('')
+
+    def _add_table_with_styling(self, doc, df, display_columns, title):
+        doc.add_heading(title, level=1)
+        if df is None or df.empty:
+            doc.add_paragraph(f"No data available for {title}.")
+            return
+
+        if not all(col in df.columns for col in display_columns):
+            doc.add_paragraph(f"Required columns for {title} ({', '.join(display_columns)}) are missing.")
+            return
+
+        table = doc.add_table(rows=1, cols=len(display_columns))
+        table.alignment = WD_TABLE_ALIGNMENT.CENTER
+        table.style = 'Table Grid'
+
+        hdr_cells = table.rows[0].cells
+        for i, col in enumerate(display_columns):
+            cell = hdr_cells[i]
+            cell.text = col
+            for paragraph in cell.paragraphs:
+                paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                for run in paragraph.runs:
+                    run.font.name = 'Cambria'
+                    run.font.size = Pt(12)
+                    run.bold = True
+            shading_elm = OxmlElement('w:shd')
+            shading_elm.set(qn('w:fill'), "EDEDED")
+            cell._tc.get_or_add_tcPr().append(shading_elm)
+
+        for _, row in df[display_columns].iterrows():
+            cells = table.add_row().cells
+            for i, col in enumerate(display_columns):
+                cells[i].text = str(row[col])
+                for paragraph in cells[i].paragraphs:
+                    paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                    for run in paragraph.runs:
+                        run.font.name = 'Cambria'
+                        run.font.size = Pt(12)
+        doc.add_paragraph('')
+
+    def generate_report(self, data, images=None, summary_df=None, vuln_df=None, os_enum_df=None, port_enum_df=None):
         try:
             company_name = data["company_name"].strip()
             vapt_type = data["vapt_type"].strip().lower()
@@ -143,7 +271,11 @@ class WordTemplateGenerator:
                 "SEVERITY_1": data["severity1"],
                 "SEVERITY_2": data["severity2"],
                 "SEVERITY_3": data["severity3"],
-                "SEVERITY_4": data["severity4"]
+                "SEVERITY_4": data["severity4"],
+                "RISK_SUMMARY_TABLE": "RISK_TABLE_PLACEHOLDER",
+                "DETAILED_VULN_FINDINGS": "VULNS_PLACEHOLDER",
+                "OS_ENUM_TABLE": "OS_ENUM_PLACEHOLDER",
+                "PORT_ENUM_TABLE": "PORT_ENUM_PLACEHOLDER"
             }
 
             template_path = self.copy_template(template_name, company_name)
@@ -155,22 +287,42 @@ class WordTemplateGenerator:
                         img_stream = BytesIO(base64.b64decode(img_b64))
                         context[key] = InlineImage(doc, img_stream, width=Inches(6.0))
 
-            context["RISK_SUMMARY_TABLE"] = "TO_BE_REPLACED_BY_TABLE"
             env = Environment()
             env.filters["severity_color"] = self.severity_formatter
             doc.render(context, jinja_env=env)
             doc.save(template_path)
 
-            if summary_df is not None:
-                docx_obj = Document(template_path)
-                for para in docx_obj.paragraphs:
-                    if "TO_BE_REPLACED_BY_TABLE" in para.text:
-                        self.build_summary_table(docx_obj, summary_df)
-                        p = para._element
-                        p.getparent().remove(p)
-                        break
-                docx_obj.save(template_path)
+            docx_obj = Document(template_path)
 
+            # Replace Risk Summary Table
+            for para in docx_obj.paragraphs:
+                if "RISK_TABLE_PLACEHOLDER" in para.text:
+                    self.build_summary_table(docx_obj, summary_df)
+                    para._element.getparent().remove(para._element)
+                    break
+
+            # Replace OS Enumeration
+            for para in docx_obj.paragraphs:
+                if "OS_ENUM_PLACEHOLDER" in para.text:
+                    self._add_table_with_styling(docx_obj, os_enum_df, ["Host", "OS Name"], "Operating System Enumeration")
+                    para._element.getparent().remove(para._element)
+                    break
+
+            # Replace Port Enumeration
+            for para in docx_obj.paragraphs:
+                if "PORT_ENUM_PLACEHOLDER" in para.text:
+                    self._add_table_with_styling(docx_obj, port_enum_df, ["Host", "Port"], "Port Enumeration Details")
+                    para._element.getparent().remove(para._element)
+                    break
+
+            # Replace Vulnerability Findings
+            for para in docx_obj.paragraphs:
+                if "VULNS_PLACEHOLDER" in para.text:
+                    self.build_vulnerability_findings(docx_obj, vuln_df, placeholder_text="VULNS_PLACEHOLDER")
+                    para._element.getparent().remove(para._element)
+                    break
+
+            docx_obj.save(template_path)
             return True, f"✅ Report generated: {template_path}", template_path
 
         except Exception as e:

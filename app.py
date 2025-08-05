@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, send_file
+from flask import Flask, render_template, request, send_file,redirect,url_for
 import pandas as pd
 import matplotlib 
 import os
@@ -37,7 +37,7 @@ from vuln_mappings import VULNERABILITY_MAPPINGS
 # --- Generate Word Report ---
 from word_template_generator import WordTemplateGenerator  
 import waptdashboard
-
+from flask import session
 
 
 app = Flask(__name__)
@@ -135,7 +135,6 @@ def generate_attack_root_matrix(df):
         y='Count',
         color='Root_Cause',
         color_discrete_sequence=custom_colors,
-        title='Attack Type vs Root Cause',
         text_auto=True,
         labels={
             'Attack_Type': 'Attack Type',
@@ -201,8 +200,6 @@ def generate_risk_breakdown_chart(df):
     )])
 
     fig.update_layout(
-        title_text="Risk Level Distribution",
-        title_font_size=20,
         margin=dict(t=60, b=20, l=20, r=20),
         height=500,
         showlegend=False
@@ -269,7 +266,6 @@ def generate_vulnerability_heatmap(df):
         ax=ax
     )
 
-    ax.set_title("Risk Severity Heatmap", pad=20)
     ax.set_xlabel("Risk Level")
     ax.set_ylabel("Host")
 
@@ -340,7 +336,6 @@ def process_os_enumeration(df_original_raw):
         color='Full_OS',
         color_discrete_sequence=custom_colors,
         text='Host_Count',
-        title='Detected Operating Systems by Host Count',
         labels={'Full_OS': 'Detected OS', 'Host_Count': 'Number of Hosts'}
     )
 
@@ -430,7 +425,6 @@ def process_port_data(df_raw_ports_file):
     #ax.set_xlim(-0.1, len(heatmap_df.columns) -0.5)
     # Unified label formatting
     ax.set_aspect('auto')  # prevents stretching
-    ax.set_title("Port Enumeration Heatmap", weight='bold', pad=10)
     ax.set_xlabel("Host IP", weight='bold', fontsize=8)
     ax.set_ylabel("Port Number", weight='bold', fontsize=8)
     ax.set_xticklabels(ax.get_xticklabels(), rotation=45, fontsize=6)
@@ -605,7 +599,6 @@ def generate_service_graph(df):
         y='Count',
         color='service_name',  # group color by service name (SSH, WEB, etc.)
         text='Service_Label',
-        title='Detected Services by Host',
         labels={'Count': 'Number of Services'},
         color_discrete_sequence=px.colors.qualitative.Pastel  # or Plotly/Set2/etc.
     )
@@ -641,10 +634,6 @@ def index():
 @app.route('/network-vapt')
 def network_vapt():
     return render_template('upload.html')
-
-@app.route('/wapt-upload')
-def wapt_upload():
-    return render_template('wapt_upload.html')
 
 
 
@@ -722,7 +711,15 @@ def generate_dashboard():
     "port_heatmap": port_enumeration_uri,
     "service_graph": service_graph_uri
     }
-    success, msg, word_filepath = wordgen.generate_report(form_data, images, pd.DataFrame(summary_table))
+    success, msg, word_filepath = wordgen.generate_report(
+    form_data,
+    images,
+    pd.DataFrame(summary_table),
+    vuln_df=df_cleaned_for_display,   # Vulnerability details
+    port_enum_df=df_ports_processed    # ✅ Pass Port enumeration data
+)
+
+
     word_report_path = os.path.basename(word_filepath) if success else None
     print("🟢 Success:", success)
     print("📝 Message:", msg)
@@ -806,276 +803,6 @@ def download_excel(report_type, company, download_id):
         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' # MIME type for Excel files
     )
 
-@app.route('/download-word/<report_type>/<company>/<download_id>')
-def download_word(report_type, company, download_id):
-    """
-    Handles requests to download data as a Word (.docx) file.
-
-    Args:
-        report_type (str): Specifies which type of report data to download ('vuln', 'os_enum', 'port_enum').
-        company (str): The company name, used for the downloaded file's name and within the report.
-        download_id (str): The unique ID corresponding to the stored session data.
-
-    Returns:
-        Flask.Response: A Word file for download, or a 'Data not found' error.
-    """
-    # Check if the download_id exists in memory_store and if the requested report_type data is present
-    if download_id not in memory_store or report_type not in memory_store[download_id]:
-        print(f"DEBUG: Data not found for download_id: {download_id}, report_type: {report_type}")
-        return "Data not found or expired. Please regenerate the dashboard.", 404
-
-    df = memory_store[download_id][report_type] # Retrieve the specific DataFrame
-    doc = Document() # Create a new Word document
-    style = doc.styles['Normal'] # Get the default 'Normal' style
-    style.font.name = 'Cambria' # Set default font name
-    style.font.size = Pt(12) # Set default font size
-
-    # Add a main heading to the Word document, including company name and generation date
-    doc.add_heading(f'{company} - VAPT Report', level=0)
-    doc.add_paragraph(f'Generated on: {time.strftime("%Y-%m-%d %H:%M:%S")}')
-    doc.add_page_break() # Add a page break after the title section
-
-
-    if report_type == 'vuln': # Logic for generating the detailed vulnerability report
-        doc.add_heading('Detailed Vulnerability Findings', level=1)
-        
-        # Rename columns for display in Word if their programmatic names (with underscores)
-        # are different from desired human-readable names (with spaces).
-        # 'errors='ignore'' prevents errors if a column doesn't exist.
-        df_for_word = df.rename(columns={'Plugin_Output': 'Plugin Output', 'See_Also': 'See Also'}, errors='ignore')
-        
-        # Define prefixes for vulnerability IDs (e.g., C1 for Critical, H2 for High)
-        risk_prefix = {'Critical': 'C', 'High': 'H', 'Medium': 'M', 'Low': 'L'} 
-        # Define RGB colors for vulnerability titles based on their risk level
-        risk_colors = {
-            'Critical': RGBColor(192, 0, 0),    # Dark Red
-            'High': RGBColor(255, 0, 0),        # Bright Red
-            'Medium': RGBColor(237, 125, 49),   # Orange
-            'Low': RGBColor(47, 84, 150)        # Dark Blue
-        }
-        risk_order = ['Critical', 'High', 'Medium', 'Low'] # Define the order to process risk levels
-        risk_counters = defaultdict(int) # A dictionary to keep track of counts for each risk prefix
-
-        # Helper function to add a bold label (e.g., "Synopsis:") to the document
-        def add_bold_label(label):
-            p = doc.add_paragraph()
-            run = p.add_run(label)
-            run.bold = True
-
-        # Helper function to add a shaded box containing plugin output for a host
-        def add_plugin_output_box(doc, host, output_text):
-            table = doc.add_table(rows=1, cols=1) # Create a single-cell table
-            cell = table.cell(0, 0)
-            cell.text = f"Host: {host}\n\nOutput:\n{output_text}" # Content of the box
-            # Apply shading (light grey) to the cell
-            shading_elm = OxmlElement('w:shd')
-            shading_elm.set(qn('w:fill'), "EDEDED") 
-            cell._tc.get_or_add_tcPr().append(shading_elm)
-            # Apply a monospace font and smaller size for the content within the box
-            for paragraph in cell.paragraphs:
-                for run in paragraph.runs:
-                    run.font.name = 'Courier New' 
-                    run.font.size = Pt(10)
-
-        # Iterate through each risk level in the defined order
-        for risk_level in risk_order:
-            prefix = risk_prefix.get(risk_level, 'U') # Get the prefix (e.g., 'C', 'H'), default to 'U' if not found
-            # Filter the DataFrame to get vulnerabilities specific to the current risk level
-            risk_df = df_for_word[df_for_word['Risk'] == risk_level]
-            if risk_df.empty:
-                continue # Skip to the next risk level if no vulnerabilities are found
-
-            # Group vulnerabilities by their 'Name' to consolidate multiple occurrences of the same vulnerability
-            grouped = risk_df.groupby('Name')
-            for name, group in grouped:
-                risk_counters[prefix] += 1 # Increment the counter for this risk prefix
-                # Create the vulnerability title (e.g., "C1: SQL Injection") with bold text and appropriate color
-                title = f"{prefix}{risk_counters[prefix]}: {name}"
-                p = doc.add_paragraph()
-                run = p.add_run(title)
-                run.bold = True
-                run.font.color.rgb = risk_colors.get(risk_level, RGBColor(0,0,0)) # Apply color, default to black
-                
-                doc.add_paragraph('') # Add an empty line for visual spacing
-
-                first = group.iloc[0] # Take the first row of the grouped vulnerabilities for common details
-                
-                # Add Synopsis section if available
-                if pd.notna(first.get('Synopsis')):
-                    add_bold_label("Synopsis:")
-                    doc.add_paragraph(str(first['Synopsis']))
-                
-                # Add Description section if available
-                if pd.notna(first.get('Description')):
-                    add_bold_label("Description:")
-                    doc.add_paragraph(str(first['Description']))
-                
-                # Add Affected IP Addresses section if available
-                if 'Host' in group.columns:
-                    add_bold_label("Affected IP Addresses:")
-                    # Get unique, non-empty host IPs and format them
-                    hosts = group['Host'].dropna().astype(str).unique()
-                    if hosts.size > 0:
-                        doc.add_paragraph(', '.join(hosts))
-                    else:
-                        doc.add_paragraph('No specific hosts identified.')
-
-                # Add Plugin Output section for each instance of the vulnerability (per host)
-                if 'Plugin Output' in group.columns:
-                    add_bold_label("Plugin Output:")
-                    for _, row in group.iterrows():
-                        host = row.get('Host', 'Unknown Host') # Get host, default if missing
-                        output = row.get('Plugin Output', '') # Get plugin output, default if missing
-                        if pd.notna(output) and str(output).strip(): # Check if output is not empty/whitespace
-                            add_plugin_output_box(doc, str(host), str(output)) # Add output in a shaded box
-                        else:
-                            doc.add_paragraph(f"No specific plugin output for Host: {host}")
-
-                # Add Remediation (Solution) section if available
-                if pd.notna(first.get('Solution')):
-                    add_bold_label("Remediation:")
-                    doc.add_paragraph(str(first['Solution']))
-                
-                # Add Reference (See Also) section if available
-                if pd.notna(first.get('See Also')):
-                    add_bold_label("Reference:")
-                    doc.add_paragraph(str(first['See Also']))
-                
-                doc.add_paragraph('---') # Add a separator line after each vulnerability entry
-                doc.add_paragraph('') # Add an extra empty line for better visual separation
-
-
-    elif report_type == 'os_enum': # Logic for generating the Operating System Enumeration report
-        doc.add_heading('Operating System Enumeration', level=1)
-        if df.empty:
-            doc.add_paragraph("No Operating System enumeration data available.")
-        else:
-            display_columns = ['Host', 'OS Name'] # Define columns to include in this report's table
-            # Check if all required columns are present in the DataFrame
-            if not all(col in df.columns for col in display_columns):
-                doc.add_paragraph("Required columns for OS enumeration report (Host, OS Name) are missing.")
-            else:
-                table = doc.add_table(rows=1, cols=len(display_columns)) # Create a new table
-                table.alignment = WD_TABLE_ALIGNMENT.CENTER # Center align the table
-                table.style = 'Table Grid' # Apply a default grid style
-
-                # Add header row to the table
-                hdr_cells = table.rows[0].cells
-                for i, col in enumerate(display_columns):
-                    cell = hdr_cells[i]
-                    cell.text = col # Set header text
-                    for paragraph in cell.paragraphs:
-                        paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER # Center align header text
-                        for run in paragraph.runs:
-                            run.font.name = 'Cambria' # Set font
-                            run.font.size = Pt(12) # Set font size
-                            run.bold = True # Make header text bold
-                    # Add light grey shading to header cells
-                    shading_elm = OxmlElement('w:shd')
-                    shading_elm.set(qn('w:fill'), "EDEDED")
-                    cell._tc.get_or_add_tcPr().append(shading_elm)
-
-                # Add data rows to the table
-                for _, row in df[display_columns].iterrows(): # Iterate through DataFrame rows
-                    cells = table.add_row().cells # Add a new row
-                    for i, col in enumerate(display_columns):
-                        cells[i].text = str(row[col]) # Populate cell with data
-                        for paragraph in cells[i].paragraphs:
-                            paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER # Center align cell text
-                            for run in paragraph.runs:
-                                run.font.name = 'Cambria' # Set font
-                                run.font.size = Pt(12) # Set font size
-                doc.add_paragraph('') # Add spacing after the table
-
-
-    elif report_type == 'port_enum': # Logic for generating the Port Enumeration report
-        doc.add_heading('Port Enumeration Details', level=1)
-        if df.empty:
-            doc.add_paragraph("No Port enumeration data available.")
-        else:
-            # Define columns to include in this report's table (Host and Port)
-            display_columns = ['Host', 'Port'] 
-            # Check if all required columns are present in the DataFrame
-            if not all(col in df.columns for col in display_columns):
-                doc.add_paragraph("Required columns for Port enumeration report (Host, Port) are missing.")
-            else:
-                table = doc.add_table(rows=1, cols=len(display_columns)) # Create a new table
-                table.alignment = WD_TABLE_ALIGNMENT.CENTER # Center align the table
-                table.style = 'Table Grid' # Apply a default grid style
-
-                # Add header row to the table
-                hdr_cells = table.rows[0].cells
-                for i, col in enumerate(display_columns):
-                    cell = hdr_cells[i]
-                    cell.text = col # Set header text
-                    for paragraph in cell.paragraphs:
-                        paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER # Center align header text
-                        for run in paragraph.runs:
-                            run.font.name = 'Cambria' # Set font
-                            run.font.size = Pt(12) # Set font size
-                            run.bold = True # Make header text bold
-                    # Add light grey shading to header cells
-                    shading_elm = OxmlElement('w:shd')
-                    shading_elm.set(qn('w:fill'), "EDEDED")
-                    cell._tc.get_or_add_tcPr().append(shading_elm)
-
-                # Add data rows to the table
-                for _, row in df[display_columns].iterrows(): # Iterate through DataFrame rows
-                    cells = table.add_row().cells # Add a new row
-                    for i, col in enumerate(display_columns):
-                        cells[i].text = str(row[col]) # Populate cell with data
-                        for paragraph in cells[i].paragraphs:
-                            paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER # Center align cell text
-                            for run in paragraph.runs:
-                                run.font.name = 'Cambria' # Set font
-                                run.font.size = Pt(12) # Set font size
-                doc.add_paragraph('') # Add spacing after the table
-
-    else: # Fallback logic for any other (unknown) report types
-        doc.add_heading(f'{report_type.capitalize()} Report', level=1)
-        if df.empty:
-            doc.add_paragraph(f"No data available for {report_type.capitalize()} report.")
-        else:
-            # For unknown report types, generate a generic table with all DataFrame columns
-            display_columns = list(df.columns)
-            table = doc.add_table(rows=1, cols=len(display_columns))
-            table.alignment = WD_TABLE_ALIGNMENT.CENTER
-            table.style = 'Table Grid'
-
-            hdr_cells = table.rows[0].cells
-            for i, col in enumerate(display_columns):
-                cell = hdr_cells[i]
-                cell.text = col
-                for paragraph in cell.paragraphs:
-                    paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                    for run in paragraph.runs:
-                        run.font.name = 'Cambria'
-                        run.font.size = Pt(12)
-                        run.bold = True
-                shading_elm = OxmlElement('w:shd')
-                shading_elm.set(qn('w:fill'), "EDEDED")
-                cell._tc.get_or_add_tcPr().append(shading_elm)
-
-            for _, row in df.iterrows():
-                cells = table.add_row().cells
-                for i, col in enumerate(display_columns):
-                    cells[i].text = str(row[col])
-                    for paragraph in cells[i].paragraphs:
-                        paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                        for run in paragraph.runs:
-                            run.font.name = 'Cambria'
-                            run.font.size = Pt(12)
-
-    word_stream = BytesIO() # Create an in-memory binary stream for the Word file
-    doc.save(word_stream) # Save the generated Word document to the stream
-    word_stream.seek(0) # Reset stream position to the beginning
-
-    return send_file(
-        word_stream, # The generated Word document stream
-        as_attachment=True, # Forces browser to download as an attachment
-        download_name=f"{company}_{report_type}_report.docx", # Suggested filename for download
-        mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document' # MIME type for Word files
-    )
 
 @app.route('/download-word-template/<filename>')
 def download_word_template(filename):
@@ -1084,9 +811,42 @@ def download_word_template(filename):
         return "File not found", 404
     return send_file(path, as_attachment=True)
 
+
+
+@app.route('/wapt-upload', methods=['GET', 'POST'])
+def wapt_upload():
+    if request.method == 'POST':
+        # Capture Likelihood and Impact from form
+        session['likelihood'] = request.form.get('likelihood', 'Medium')
+        session['impact'] = request.form.get('impact', 'Medium')
+
+        # Parse vulnerabilities from form
+        num_vulns = int(request.form.get('num_vulns', 0))
+        vulnerabilities = []
+
+        for i in range(1, num_vulns + 1):
+            severity = request.form.get(f'severity_{i}')
+            owasp = request.form.get(f'owasp_{i}')
+            vulnerabilities.append({
+                "id": f"m{i}",
+                "severity": severity,
+                "owasp": owasp
+            })
+
+        # Store in session
+        session['vulnerabilities'] = vulnerabilities
+
+        # Redirect to WAPT dashboard for rendering
+        return redirect(url_for('wapt_dashboard'))
+
+    # GET request renders form
+    return render_template('wapt_upload.html')
+
 @app.route('/wapt')
-def wapt():
-    return waptdashboard.render_combined_view()
+def wapt_dashboard():
+    vulnerabilities = session.get('vulnerabilities', [])
+    return waptdashboard.render_combined_view(vulnerabilities)
+
 
 
 

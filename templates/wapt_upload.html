@@ -2,40 +2,42 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Web App VAPT Upload</title>
+    <title>OWASP Mapping Form</title>
     <style>
         body {
             font-family: 'Segoe UI', sans-serif;
             background-color: white;
             color: #000;
             padding: 40px;
-            max-width: 800px;
+            max-width: 600px;
             margin: auto;
         }
 
-        h1 {
+        header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 15px;
             text-align: center;
-            font-size: 28px;
-            margin-bottom: 30px;
+            font-size: 1.6em;
+            margin-bottom: 20px;
+            border-radius: 5px;
         }
 
         form {
             border: 1px solid #ccc;
-            padding: 30px;
+            padding: 25px;
             border-radius: 10px;
+            background: #f9f9f9;
+            margin-bottom: 20px;
         }
 
         label {
             display: block;
             font-weight: bold;
-            margin-top: 20px;
+            margin-top: 15px;
         }
 
-        input[type="text"],
-        input[type="date"],
-        input[type="url"],
-        input[type="file"],
-        textarea {
+        input[type="number"], select {
             width: 100%;
             padding: 10px;
             font-size: 16px;
@@ -44,103 +46,108 @@
             border-radius: 4px;
         }
 
-        textarea {
-            resize: vertical;
-            height: 100px;
-        }
-
-        .row {
-            display: flex;
-            gap: 20px;
-        }
-
-        .row > div {
-            flex: 1;
-        }
-
         button {
-            margin-top: 30px;
-            padding: 12px 20px;
+            margin-top: 20px;
+            padding: 12px;
             font-size: 16px;
             background-color: black;
             color: white;
             border: none;
             cursor: pointer;
             width: 100%;
+            border-radius: 5px;
         }
 
         button:hover {
             background-color: #444;
         }
 
-        header {
-      background-color: #2c3e50;
-      color: white;
-      padding: 20px;
-      text-align: center;
-      font-size: 1.8em;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-    }
+        .vuln-block {
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 10px;
+            background: #fff;
+        }
     </style>
+
+    <script>
+        function generateVulnerabilityFields() {
+            const count = document.getElementById('num_vulns').value;
+            const container = document.getElementById('vuln_inputs');
+            container.innerHTML = '';
+
+            const owaspOptions = [
+                "A01:2021 – Broken Access Control",
+                "A02:2021 – Cryptographic Failures",
+                "A03:2021 – Injection",
+                "A04:2021 – Insecure Design",
+                "A05:2021 – Security Misconfiguration",
+                "A06:2021 – Vulnerable and Outdated Components",
+                "A07:2021 – Identification and Authentication Failures",
+                "A08:2021 – Software and Data Integrity Failures",
+                "A09:2021 – Security Logging and Monitoring Failures",
+                "A10:2021 – Server-Side Request Forgery (SSRF)"
+            ];
+
+            for (let i = 1; i <= count; i++) {
+                let owaspDropdown = `<select name="owasp_${i}" required>`;
+                owaspOptions.forEach(opt => {
+                    owaspDropdown += `<option value="${opt}">${opt}</option>`;
+                });
+                owaspDropdown += `</select>`;
+
+                container.innerHTML += `
+                    <div class="vuln-block">
+                        <label>Vulnerability ${i} Severity:</label>
+                        <select name="severity_${i}" required>
+                            <option value="Critical">Critical</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+                        <label>OWASP Mapping:</label>
+                        ${owaspDropdown}
+                    </div>
+                `;
+            }
+        }
+    </script>
 </head>
 <body>
 
-    <header>Web Application Vulnerability Assessment User Report Form </header>
+    <header>OWASP Top 10 Mapping Form</header>
 
-    <form method="POST" action="/process-wapt" enctype="multipart/form-data">
+    
 
-        <label for="company_name">Client Company Name</label>
-        <input type="text" id="company_name" name="company_name" required>
+    <form method="POST" action="/wapt-upload">
+        <!-- 🔥 NEW Likelihood and Impact Inputs -->
+    <label for="likelihood">Likelihood (Exploitability)</label>
+    <select id="likelihood" name="likelihood" required>
+        <option value="Low">Low</option>
+        <option value="Medium" selected>Medium</option>
+        <option value="High">High</option>
+    </select>
 
-        <label for="application_url">Web Application URL</label>
-        <input type="url" id="application_url" name="application_url" required>
+    <label for="impact">Impact (Severity)</label>
+    <select id="impact" name="impact" required>
+        <option value="Low">Low</option>
+        <option value="Medium" selected>Medium</option>
+        <option value="High">High</option>
+    </select>
+    <!-- 🔥 End of new inputs -->
+        <label for="num_vulns">Number of Vulnerabilities</label>
+        <input type="number" id="num_vulns" name="num_vulns" min="1" required>
+        <button type="button" onclick="generateVulnerabilityFields()">Generate Fields</button>
 
-        <div class="row">
-            <div>
-                <label for="start_date">Engagement Start Date</label>
-                <input type="date" id="start_date" name="start_date" required>
-            </div>
-            <div>
-                <label for="end_date">Engagement End Date</label>
-                <input type="date" id="end_date" name="end_date" required>
-            </div>
-        </div>
+        <div id="vuln_inputs"></div>
 
-        <label for="poc_name">Client Point of Contact (POC)</label>
-        <input type="text" id="poc_name" name="poc_name" required>
-
-        <label for="tester_name">Penetration Tester Name</label>
-        <input type="text" id="tester_name" name="tester_name" required>
-
-        <label for="manager_name">Engagement Manager</label>
-        <input type="text" id="manager_name" name="manager_name" required>
-
-        <div class="row">
-            <div>
-                <label for="risk_high">High Risk Count</label>
-                <input type="text" id="risk_high" name="risk_high">
-            </div>
-            <div>
-                <label for="risk_medium">Medium Risk Count</label>
-                <input type="text" id="risk_medium" name="risk_medium">
-            </div>
-            <div>
-                <label for="risk_low">Low Risk Count</label>
-                <input type="text" id="risk_low" name="risk_low">
-            </div>
-        </div>
-
-        <label for="zap_file">Upload ZAP/Burp Report (JSON/XML)</label>
-        <input type="file" id="zap_file" name="zap_file" accept=".json,.xml" required>
-
-        <label for="summary">Executive Summary (optional)</label>
-        <textarea id="summary" name="summary" placeholder="You can write a brief here..."></textarea>
-
-        <button type="submit">Submit & Generate Report</button>
-
+        <button type="submit">Submit & Generate Mapping</button>
     </form>
+
+    <!-- Go to WAPT Dashboard Button -->
     <form action="/wapt" method="get">
-    <button type="submit">Go to WAPT Dashboard</button>
+        <button type="submit">Go to WAPT Dashboard</button>
     </form>
 
 </body>

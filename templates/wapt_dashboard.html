@@ -31,18 +31,10 @@
             color: #333;
             font-weight: bold;
         }
-        .risk-low {
-            color: green;
-        }
-        .risk-medium {
-            color: orange;
-        }
-        .risk-high {
-            color: red;
-        }
-        .risk-critical {
-            color: darkred;
-        }
+        .risk-low { color: green; }
+        .risk-medium { color: orange; }
+        .risk-high { color: red; }
+        .risk-critical { color: darkred; }
 
         pre {
             background-color: #eeeeee;
@@ -54,9 +46,7 @@
             border: 1px solid #ddd;
         }
 
-        ul {
-            margin-top: 0;
-        }
+        ul { margin-top: 0; }
 
         footer {
             text-align: center;
@@ -66,10 +56,10 @@
 
         /* OWASP Table Styling */
         .owasp-section {
-            border: 1px solid #ccc;
+            width: 50%;
             padding: 15px;
             border-radius: 8px;
-            background-color: #fdfdfd;
+            background-color: white;
             margin-bottom: 40px;
         }
 
@@ -84,56 +74,38 @@
             border-radius: 4px;
             font-weight: bold;
             margin-right: 15px;
-            width: 200px;
-            height: 30px;
+            width: 300px;
             text-align: left;
             font-size: 13px;
         }
 
         .owasp-status {
             font-weight: bold;
-            padding-top: 10px;
-            margin-top: 12px;
-            padding-bottom: -10px;
+            padding: 8px;
             font-size: 14px;
             width: 400px;
-            height: 30px;
             border-radius: 8px;
         }
 
-        .owasp-status::before {
-            content: "●";
-            color: #000;
-            display: inline-block;
-            margin-right: 6px;
+        /* OWASP Colors */
+        .owasp-status.red { background: linear-gradient(to right, #ffffff, #f1948a); color: #000; }
+        .owasp-status.green { background: linear-gradient(to right, #ffffff, #a9dfbf); color: #000; }
+        .owasp-label.red { background-color: #f1948a; }
+        .owasp-label.green { background-color: #a9dfbf; }
+
+        /* Download Button */
+        #download-btn {
+            background-color: #000;
+            color: #fff;
+            padding: 10px 15px;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+            margin-bottom: 15px;
         }
-
-        .red    { background-color: #f1948a; color: #000; }
-        .gray   { background-color: #d5d8dc; color: #000; }
-        .orange { background-color: #f7dc6f; color: #000; }
-        .blue   { background-color: #a9cce3; color: #000; }
-        .green  { background-color: #a9dfbf; color: #000; }
-
-        .owasp-status.red {
-    background: linear-gradient(to right, #ffffff, #f1948a);
-}
-
-.owasp-status.gray {
-    background: linear-gradient(to right, #ffffff, #d5d8dc);
-}
-
-.owasp-status.orange {
-    background: linear-gradient(to right, #ffffff, #f7dc6f);
-}
-
-.owasp-status.blue {
-    background: linear-gradient(to right, #ffffff, #a9cce3);
-}
-
-.owasp-status.green {
-    background: linear-gradient(to right, #ffffff, #a9dfbf);
-}
-
+        #download-btn:hover {
+            background-color: #444;
+        }
     </style>
 </head>
 <body>
@@ -148,49 +120,17 @@
     </div>
 
     <h2>OWASP TOP 10</h2>
-    <div class="owasp-section">
+    <button id="download-btn">Download OWASP as Image</button>  <!-- ✅ New Download Button -->
+    <div class="owasp-section" id="owasp-section">
+        {% for item in owasp_results %}
         <div class="owasp-row">
-            <div class="owasp-label red">A01:2021 – Broken Access Control</div>
-            <div class="owasp-status red ">PASSED</div>
+            <div class="owasp-label {{ item.color }}">{{ item.category }}</div>
+            <div class="owasp-status {{ item.color }}">{{ item.status }}</div>
         </div>
-        <div class="owasp-row">
-            <div class="owasp-label gray">A02:2021 – Cryptographic Failures</div>
-            <div class="owasp-status gray">PASSED</div>
-        </div>
-        <div class="owasp-row">
-            <div class="owasp-label orange">A03:2021 – Injection</div>
-            <div class="owasp-status orange">PASSED</div>
-        </div>
-        <div class="owasp-row">
-            <div class="owasp-label blue">A04:2021 – Insecure Design</div>
-            <div class="owasp-status blue">PASSED</div>
-        </div>
-        <div class="owasp-row">
-            <div class="owasp-label green">A05:2021 – Security Misconfiguration</div>
-            <div class="owasp-status green">PASSED</div>
-        </div>
-        <div class="owasp-row">
-            <div class="owasp-label red">A06:2021 – Vulnerable and Outdated Components</div>
-            <div class="owasp-status red">PASSED</div>
-        </div>
-        <div class="owasp-row">
-            <div class="owasp-label gray">A07:2021 – Identification and Authentication Failures</div>
-            <div class="owasp-status gray">PASSED</div>
-        </div>
-        <div class="owasp-row">
-            <div class="owasp-label orange">A08:2021 – Software and Data Integrity Failures</div>
-            <div class="owasp-status orange">PASSED</div>
-        </div>
-        <div class="owasp-row">
-            <div class="owasp-label blue">A09:2021 – Security Logging and Monitoring Failures</div>
-            <div class="owasp-status blue">PASSED</div>
-        </div>
-        <div class="owasp-row">
-            <div class="owasp-label green">A10:2021 – Server-Side Request Forgery (SSRF)</div>
-            <div class="owasp-status green">PASSED</div>
-        </div>
+        {% endfor %}
     </div>
 
+    <!-- Existing Parsed Burp XML Issues -->
     <h1>Parsed Burp XML Issues</h1>
     {% for issue in issues %}
     <div class="issue-box">
@@ -238,27 +178,22 @@
         {% for item in json_summary %}
         <div class="issue-box">
             <h2>{{ item.alert }}</h2>
-
             {% if item.description %}
             <p><span class="label-title">Issue Description:</span></p>
             <pre>{{ item.description | safe }}</pre>
             {% endif %}
-
             {% if item.evidence %}
             <p><span class="label-title">Issue Detail:</span></p>
             <pre>{{ item.evidence | safe }}</pre>
             {% endif %}
-
             {% if item.solution %}
             <p><span class="label-title">Remediation:</span></p>
             <pre>{{ item.solution | safe }}</pre>
             {% endif %}
-
             {% if item.reference %}
             <p><span class="label-title">Reference:</span></p>
             <pre>{{ item.reference | safe }}</pre>
             {% endif %}
-
             <p>
                 <span class="label-title">Risk:</span>
                 <span class="{% if 'Critical' in item.risk %}risk-critical
@@ -267,19 +202,15 @@
                               {% elif 'Low' in item.risk %}risk-low
                               {% endif %}">{{ item.risk }}</span>
             </p>
-
             <p><span class="label-title">Host:</span> {{ item.host }} |
                <span class="label-title">Port:</span> {{ item.port }} |
                <span class="label-title">SSL:</span> {{ item.ssl }}</p>
-
             <p><span class="label-title">URL:</span> {{ item.uri }}</p>
             <p><span class="label-title">Method:</span> {{ item.method }}</p>
-
             {% if item.request_header %}
             <p><span class="label-title">Request Header:</span></p>
             <pre>{{ item.request_header }}</pre>
             {% endif %}
-
             {% if item.response_header %}
             <p><span class="label-title">Response Header:</span></p>
             <pre>{{ item.response_header }}</pre>
@@ -302,6 +233,20 @@
     <footer>
         WAPT Dashboard © 2025 | eSecurityAudit
     </footer>
+
+    <!-- ✅ Add html2canvas for OWASP Image Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        document.getElementById("download-btn").addEventListener("click", function() {
+            const owaspSection = document.getElementById("owasp-section");
+            html2canvas(owaspSection).then(canvas => {
+                const link = document.createElement("a");
+                link.href = canvas.toDataURL("image/png");
+                link.download = "owasp_top_10.png";
+                link.click();
+            });
+        });
+    </script>
 
 </body>
 </html>
