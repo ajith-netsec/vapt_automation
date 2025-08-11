@@ -39,12 +39,32 @@ class WordTemplateGenerator:
         shutil.copyfile(template_path, output_path)
         return output_path
 
-    def build_summary_table(self, doc, summary_df, placeholder_text=None):
+    # 🔍 Find placeholder paragraph (also checks inside tables)
+    def find_placeholder_paragraph(self, doc, placeholder_text):
+        for para in doc.paragraphs:
+            if placeholder_text in para.text:
+                return para
+        for table in doc.tables:
+            for row in table.rows:
+                for cell in row.cells:
+                    for para in cell.paragraphs:
+                        if placeholder_text in para.text:
+                            return para
+        return None
+
+    # 📌 Insert table at placeholder
+    def insert_table_at_placeholder(self, doc, placeholder_para, build_fn):
+        table = build_fn(doc)
+        table_element = table._element
+        table_element.getparent().remove(table_element)
+        placeholder_para._element.addprevious(table_element)
+        placeholder_para._element.getparent().remove(placeholder_para._element)
+
+    def build_summary_table(self, doc, summary_df):
         if summary_df is None or summary_df.empty:
             doc.add_paragraph("No summary data available.")
             return
 
-        # Create table structure
         table = doc.add_table(rows=2, cols=9)
         table.alignment = WD_TABLE_ALIGNMENT.LEFT
         table.style = 'Table Grid'
@@ -106,7 +126,9 @@ class WordTemplateGenerator:
                         run.font.name = 'Cambria'
                         run.font.size = Pt(11)
 
-    def build_vulnerability_findings(self, doc, vuln_df, placeholder_text="DETAILED_VULN_FINDINGS"):
+        return table
+
+    def build_vulnerability_findings(self, doc, vuln_df):
         if vuln_df is None or vuln_df.empty:
             doc.add_paragraph("No vulnerabilities detected.")
             return
@@ -151,19 +173,15 @@ class WordTemplateGenerator:
                 risk_counters[prefix] += 1
                 title = f"{prefix}{risk_counters[prefix]}: {name}"
 
-                # Add paragraph as Heading 1 (for TOC)
                 p = doc.add_paragraph(title, style='Heading 1')
-                run = p.runs[0]  # Heading run
+                run = p.runs[0]
                 run.bold = True
                 run.font.color.rgb = risk_colors[risk_level]
-                run.font.name = 'Cambria'  # ✅ Set font to Cambria
+                run.font.name = 'Cambria'
                 run.font.size = Pt(12)
-                # Also explicitly set paragraph font
-                p.style.font.name = 'Cambria'
 
                 doc.add_paragraph('')
                 first = group.iloc[0]
-
 
                 if pd.notna(first.get('Synopsis')):
                     add_bold_label("Synopsis:")
@@ -174,13 +192,10 @@ class WordTemplateGenerator:
                     description_text = " ".join(line.strip() for line in str(first['Description']).splitlines() if line.strip())
                     para = doc.add_paragraph(description_text)
                     para.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-
-                    # Set font and spacing explicitly
                     for run in para.runs:
                         run.font.name = 'Cambria'
                         run.font.size = Pt(12)
-                    para.paragraph_format.space_after = Pt(0)  # Remove extra space after paragraph
-
+                    para.paragraph_format.space_after = Pt(0)
 
                 if 'Host' in group.columns:
                     add_bold_label("Affected IP Addresses:")
@@ -201,20 +216,15 @@ class WordTemplateGenerator:
                     add_bold_label("Remediation:")
                     doc.add_paragraph(str(first['Solution']))
 
-                if pd.notna(first.get('See Also')):
+                if pd.notna(first.get('See_Also')):
                     add_bold_label("Reference:")
-                    doc.add_paragraph(str(first['See Also']))
+                    doc.add_paragraph(str(first['See_Also']))
 
                 doc.add_paragraph('')
 
-    def _add_table_with_styling(self, doc, df, display_columns, title):
-        doc.add_heading(title, level=1)
+    def _add_table_with_styling(self, doc, df, display_columns):
         if df is None or df.empty:
-            doc.add_paragraph(f"No data available for {title}.")
-            return
-
-        if not all(col in df.columns for col in display_columns):
-            doc.add_paragraph(f"Required columns for {title} ({', '.join(display_columns)}) are missing.")
+            doc.add_paragraph("No data available.")
             return
 
         table = doc.add_table(rows=1, cols=len(display_columns))
@@ -223,28 +233,14 @@ class WordTemplateGenerator:
 
         hdr_cells = table.rows[0].cells
         for i, col in enumerate(display_columns):
-            cell = hdr_cells[i]
-            cell.text = col
-            for paragraph in cell.paragraphs:
-                paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                for run in paragraph.runs:
-                    run.font.name = 'Cambria'
-                    run.font.size = Pt(12)
-                    run.bold = True
-            shading_elm = OxmlElement('w:shd')
-            shading_elm.set(qn('w:fill'), "EDEDED")
-            cell._tc.get_or_add_tcPr().append(shading_elm)
+            hdr_cells[i].text = col
 
         for _, row in df[display_columns].iterrows():
-            cells = table.add_row().cells
+            row_cells = table.add_row().cells
             for i, col in enumerate(display_columns):
-                cells[i].text = str(row[col])
-                for paragraph in cells[i].paragraphs:
-                    paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                    for run in paragraph.runs:
-                        run.font.name = 'Cambria'
-                        run.font.size = Pt(12)
-        doc.add_paragraph('')
+                row_cells[i].text = str(row[col])
+
+        return table
 
     def generate_report(self, data, images=None, summary_df=None, vuln_df=None, os_enum_df=None, port_enum_df=None):
         try:
@@ -294,33 +290,39 @@ class WordTemplateGenerator:
 
             docx_obj = Document(template_path)
 
-            # Replace Risk Summary Table
-            for para in docx_obj.paragraphs:
-                if "RISK_TABLE_PLACEHOLDER" in para.text:
-                    self.build_summary_table(docx_obj, summary_df)
-                    para._element.getparent().remove(para._element)
-                    break
+            # ✅ Insert Risk Table
+            risk_placeholder = self.find_placeholder_paragraph(docx_obj, "RISK_TABLE_PLACEHOLDER")
+            if risk_placeholder:
+                self.insert_table_at_placeholder(docx_obj, risk_placeholder,
+                                                 lambda d: self.build_summary_table(d, summary_df))
 
-            # Replace OS Enumeration
-            for para in docx_obj.paragraphs:
-                if "OS_ENUM_PLACEHOLDER" in para.text:
-                    self._add_table_with_styling(docx_obj, os_enum_df, ["Host", "OS Name"], "Operating System Enumeration")
-                    para._element.getparent().remove(para._element)
-                    break
+            # ✅ Insert OS Table
+            os_placeholder = self.find_placeholder_paragraph(docx_obj, "OS_ENUM_PLACEHOLDER")
+            if os_placeholder:
+                self.insert_table_at_placeholder(docx_obj, os_placeholder,
+                                                 lambda d: self._add_table_with_styling(d, os_enum_df, ["Host", "OS Name"]))
 
-            # Replace Port Enumeration
-            for para in docx_obj.paragraphs:
-                if "PORT_ENUM_PLACEHOLDER" in para.text:
-                    self._add_table_with_styling(docx_obj, port_enum_df, ["Host", "Port"], "Port Enumeration Details")
-                    para._element.getparent().remove(para._element)
-                    break
+            # ✅ Insert Port Table
+            port_placeholder = self.find_placeholder_paragraph(docx_obj, "PORT_ENUM_PLACEHOLDER")
+            if port_placeholder:
+                self.insert_table_at_placeholder(docx_obj, port_placeholder,
+                                                 lambda d: self._add_table_with_styling(d, port_enum_df, ["Host", "Port"]))
 
-            # Replace Vulnerability Findings
-            for para in docx_obj.paragraphs:
-                if "VULNS_PLACEHOLDER" in para.text:
-                    self.build_vulnerability_findings(docx_obj, vuln_df, placeholder_text="VULNS_PLACEHOLDER")
-                    para._element.getparent().remove(para._element)
-                    break
+            # ✅ Insert Vulnerability Findings at correct placeholder position
+            vuln_placeholder = self.find_placeholder_paragraph(docx_obj, "VULNS_PLACEHOLDER")
+            if vuln_placeholder:
+                parent_element = vuln_placeholder._element.getparent()
+                next_element = vuln_placeholder._element.getnext()
+                parent_element.remove(vuln_placeholder._element)
+
+                # Build findings in a temp doc to extract XML elements
+                temp_doc = Document()
+                self.build_vulnerability_findings(temp_doc, vuln_df)
+                for element in temp_doc.element.body:
+                    if next_element is not None:
+                        parent_element.insert(parent_element.index(next_element), element)
+                    else:
+                        parent_element.append(element)
 
             docx_obj.save(template_path)
             return True, f"✅ Report generated: {template_path}", template_path
