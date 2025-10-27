@@ -203,6 +203,7 @@ def generate_risk_breakdown_chart(df):
         margin=dict(t=60, b=20, l=20, r=20),
         height=500,
         showlegend=False
+        
     )
 
     # Export to Base64 PNG
@@ -846,8 +847,6 @@ def wapt_upload():
 def wapt_dashboard():
     vulnerabilities = session.get('vulnerabilities', [])
     return waptdashboard.render_combined_view(vulnerabilities)
-
-
 
 
 if __name__ == '__main__':
